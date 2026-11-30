@@ -14,6 +14,12 @@ Define a shared, protocol-independent description of the seven equipment types u
 6. [Variable Air Volume terminal](vav.md)
 7. [Energy meter](energy-meter.md)
 
+## Practical HVAC reference
+
+The kit now includes a realistic North American-style single-duct VAV AHU reference sequence:
+- [AHU reference sequence](north-american-hvac-reference-sequence.md)
+- [Laptop-only HVAC lab architecture](../exercises/hvac-laptop-lab.md)
+
 ## Phase 1 deliverables
 
 - [Equipment overview and scope](equipment-overview.md)
@@ -25,10 +31,10 @@ Define a shared, protocol-independent description of the seven equipment types u
 ```text
 Equipment instance
   ├── Identity and classification
-  ├── Commands
-  ├── Modes
-  ├── Setpoints
-  ├── Status
+  ├── Supervisory requests
+  ├── Modes and setpoints
+  ├── Controller outputs
+  ├── Status and feedback
   ├── Measurements
   ├── Alarms
   └── Relationships
@@ -46,7 +52,7 @@ Equipment instance
 
 ## Important distinction
 
-The canonical categories above describe engineering meaning, not protocol data types. For example, a Boolean command may become a Modbus coil, a BACnet Binary Value or Binary Output object (depending on its role and command authority), an OPC UA Boolean variable, or an MQTT metric. Those mappings belong to later phases.
+Canonical categories describe engineering meaning, not protocol data types. A Boolean supervisory request, a controller's physical binary output, and a run-status feedback point may all be Boolean, but they have different ownership and must map to different protocol points.
 
 ## Naming and identifiers
 
@@ -56,7 +62,8 @@ The IDs in this release are example instances: `P-101`, `VFD-101`, `VLV-101`, `T
 
 Phase 1 is ready for protocol mapping when:
 - all seven equipment templates have been reviewed;
-- each point has a stable name, semantic definition, data type, unit (where applicable), direction, and write behavior;
+- each point has a stable name, semantic definition, data type, unit (where applicable), direction and ownership;
+- command behavior (maintained, momentary or modulating) is explicit;
 - relationships and control ownership are clear;
 - optional/variant points are not confused with mandatory points;
-- command, status, feedback, and alarm semantics are distinct.
+- command, controller output, status, feedback and alarm semantics are distinct.
