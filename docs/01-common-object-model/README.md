@@ -16,9 +16,9 @@ Define a shared, protocol-independent description of the seven equipment types u
 
 ## Practical HVAC reference
 
-The kit now includes a realistic North American-style single-duct VAV AHU reference sequence:
-- [AHU reference sequence](north-american-hvac-reference-sequence.md)
-- [Laptop-only HVAC lab architecture](../exercises/hvac-laptop-lab.md)
+The kit includes a North American-style single-duct VAV AHU reference sequence:
+- [AHU/VAV reference sequence](north-american-hvac-reference-sequence.md)
+- [Laptop-only HVAC lab architecture](../../exercises/hvac-laptop-lab.md)
 
 ## Phase 1 deliverables
 
