@@ -1,0 +1,123 @@
+model_id: ahu
+model_version: 1.0.0
+example_instance_id: AHU-101
+display_name: Air Handling Unit
+domain:
+  - building_automation
+description: Central HVAC unit with supply fan and basic air-condition monitoring.
+points:
+  - name: start_command
+    category: command
+    data_type: boolean
+    unit: null
+    direction: write
+    required: true
+    description: Request AHU enable/start.
+  - name: stop_command
+    category: command
+    data_type: boolean
+    unit: null
+    direction: write
+    required: true
+    description: Request AHU stop.
+  - name: reset_command
+    category: command
+    data_type: boolean
+    unit: null
+    direction: write
+    required: false
+    description: Request reset of resettable faults.
+  - name: mode
+    category: mode
+    data_type: enum
+    values: [off, manual, auto]
+    unit: null
+    direction: read_write
+    required: true
+    description: AHU operating mode; separate from occupancy.
+  - name: occupied_status
+    category: status
+    data_type: boolean
+    unit: null
+    direction: read
+    required: true
+    description: Occupancy schedule/state applied to the AHU.
+  - name: supply_air_temperature_setpoint
+    category: setpoint
+    data_type: real
+    unit: degC
+    direction: read_write
+    required: true
+    description: Target supply-air temperature.
+  - name: supply_air_pressure_setpoint
+    category: setpoint
+    data_type: real
+    unit: Pa
+    direction: read_write
+    required: false
+    description: Target duct static pressure when pressure control is implemented.
+  - name: fan_speed_setpoint
+    category: setpoint
+    data_type: real
+    range: [0, 100]
+    unit: percent
+    direction: read_write
+    required: false
+    description: Requested fan speed for variable-speed fan variants.
+  - name: fan_running_status
+    category: status
+    data_type: boolean
+    unit: null
+    direction: read
+    required: true
+    description: Fan running state.
+  - name: fan_fault_status
+    category: status
+    data_type: boolean
+    unit: null
+    direction: read
+    required: true
+    description: Fan or associated drive fault summary.
+  - name: supply_air_temperature
+    category: measurement
+    data_type: real
+    unit: degC
+    direction: read
+    required: true
+    description: Supply-air temperature.
+  - name: return_air_temperature
+    category: measurement
+    data_type: real
+    unit: degC
+    direction: read
+    required: true
+    description: Return-air temperature.
+  - name: supply_air_pressure
+    category: measurement
+    data_type: real
+    unit: Pa
+    direction: read
+    required: false
+    description: Supply duct static pressure.
+  - name: supply_airflow
+    category: measurement
+    data_type: real
+    range: [0, null]
+    unit: m3/h
+    direction: read
+    required: false
+    description: Supply airflow if measured/modelled.
+  - name: filter_dirty_alarm
+    category: alarm
+    data_type: boolean
+    unit: null
+    direction: read
+    required: false
+    description: Filter service/differential-pressure alarm.
+relationships:
+  - type: supplies_air_to
+    target: VAV-101
+    required: false
+  - type: fan_driven_by
+    target: VFD-101
+    required: false
