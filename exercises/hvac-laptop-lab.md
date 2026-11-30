@@ -8,7 +8,7 @@ The laptop lab is not a substitute for electrical wiring, commissioning or live 
 
 ## Recommended software architecture
 
-### Main learning path
+### Main learning path — CODESYS-based
 
 ```text
        Student workstation
@@ -31,7 +31,7 @@ The laptop lab is not a substitute for electrical wiring, commissioning or live 
   | - VAV airflow loop          |
   | - occupancy override timer  |
   | - simulated I/O             |
-  | Modbus TCP server           |
+  | Modbus TCP server*          |
   +--------------+--------------+
                  |
           virtual process model
@@ -41,23 +41,36 @@ The laptop lab is not a substitute for electrical wiring, commissioning or live 
   | damper, zone temperature    |
   | optional reheat             |
   +-----------------------------+
+
+* Requires a compatible Modbus TCP server implementation/package.
 ```
 
-Use CODESYS Structured Text for the controller logic and simulated I/O. The Web HMI is a separate Modbus TCP client. This makes the student observe a real client/server boundary instead of reading and writing internal variables directly.
+Use CODESYS Structured Text for controller logic and simulated I/O. The Web HMI is a separate Modbus TCP client. This exposes a real client/server boundary rather than reading and writing internal variables directly.
 
-A Python-based virtual plant/server can be offered as an alternative implementation later. The main lab should keep the controller, protocol server, HMI and process model as distinct logical layers.
+**Licensing check:** CODESYS Control Win is the runtime target, but the official CODESYS Modbus TCP Server SL is a separately licensed product. Check whether the required server device/package is already available and licensed in the student's installation before making it a mandatory dependency. See the [official CODESYS Modbus TCP Server SL product page](https://store.codesys.com/en/codesys-modbus-tcp-device-sl.html) and [CODESYS server project instructions](https://content.helpme-codesys.com/en/CODESYS%204/_c4_task_create_modbustcp_server_project.html).
+
+### Free-software fallback
+
+If a student does not have the CODESYS Modbus server capability, use a Python-based virtual DDC controller/process model with a Modbus TCP server and keep the Node.js Web HMI as a separate Modbus TCP client. This preserves the same point model, register map and troubleshooting exercises. CODESYS can remain an optional Structured Text controller implementation rather than a mandatory licensed dependency.
+
+The important architecture is the separation of:
+1. supervisory HMI/client;
+2. controller logic;
+3. Modbus TCP server interface;
+4. virtual physical process and I/O.
 
 ## Laptop-only components
 
 | Component | Role | Student experience |
 |---|---|---|
-| CODESYS Control Win | Virtual DDC/PLC runtime | Program controller logic in Structured Text |
-| CODESYS Modbus TCP server/slave configuration | Exposes controller points | Inspect coils, discrete inputs and registers |
+| CODESYS Control Win | Optional virtual DDC/PLC runtime | Program controller logic in Structured Text |
+| CODESYS Modbus TCP Server SL or equivalent | Exposes controller points | Inspect coils, discrete inputs and registers |
+| Python virtual DDC/server | Free-software alternative | Run controller sequence and virtual process |
 | Node.js Web HMI/SCADA | Supervisory client | Operate AHU/VAV and view status/trends |
-| Virtual process model | Simulates equipment and sensors | See fan, pressure, airflow and temperature respond |
+| Modbus diagnostic client | Independent test client | Read/write protocol points and verify raw values |
 | Optional UaExpert / BACnet explorer in later phases | Protocol client tools | Discover and inspect objects/nodes |
 
-The first Modbus TCP lab can use the Web HMI as the normal operator interface and a protocol diagnostic client as a second independent client. This helps students see that protocol data is not the same thing as the HMI graphic.
+The first Modbus TCP lab should use the Web HMI as the normal operator interface and a protocol diagnostic client as a second independent client. This helps students see that protocol data is not the same thing as the HMI graphic.
 
 ## Lab sequence
 
