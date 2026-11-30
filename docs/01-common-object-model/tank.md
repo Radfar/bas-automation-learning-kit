@@ -15,7 +15,7 @@ T-101 represents a vessel or storage tank used to demonstrate continuous process
 | `high_level_status` | Status | boolean | — | read | Level is at/above configured high threshold |
 | `low_level_alarm` | Alarm | boolean | — | read | Low-level alarm condition |
 | `high_level_alarm` | Alarm | boolean | — | read | High-level alarm condition |
-| `temperature` | Measurement | real | °C | read | Liquid temperature; optional point |
+| `temperature` | Measurement | real | °F | read | Liquid temperature; optional point |
 
 ## Behavior notes
 
