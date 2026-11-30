@@ -11,7 +11,8 @@ A local terminal-unit DDC controller executes the zone control loops. The BAS su
 | Point | Category | Type | Unit | External direction | Ownership | Meaning |
 |---|---|---|---|---|---|---|
 | `occupied_status` | Status | boolean | — | read | Local controller | Effective zone occupancy state |
-| `occupancy_override_request` | Command | boolean | — | write | Local input / supervisory event | Momentary request for temporary occupied operation |
+| `occupancy_override_request` | Command | boolean | — | write | Local input / lab simulation | Momentary pushbutton event |
+| `occupancy_override_active` | Status | boolean | — | read | Local controller | Temporary-occupancy timer is currently active |
 | `zone_temperature_setpoint` | Setpoint | real | °F | read_write | BAS/local adjustment | Active zone temperature target |
 | `minimum_airflow_setpoint` | Setpoint | real | CFM | read_write | BAS | Minimum primary airflow limit |
 | `maximum_airflow_setpoint` | Setpoint | real | CFM | read_write | BAS | Maximum primary airflow limit |
@@ -47,9 +48,9 @@ The zone temperature sensor does not simply drive the damper directly. In a pres
 
 ## Momentary occupancy override
 
-A local wall sensor/thermostat may provide a pushbutton input. The button press is a momentary event. The terminal controller starts a configurable temporary-occupancy timer; the effective occupied state remains active for the timer duration and then returns to the scheduled state unless another valid override occurs.
+A local wall sensor/thermostat may provide a pushbutton input. The button press is a momentary event. The terminal controller starts a configurable temporary-occupancy timer; `occupancy_override_active` remains true while the timer is active, and `occupied_status` reflects the resulting effective occupancy state. When the timer expires, the terminal returns to the scheduled state unless another valid override occurs.
 
-This is not the same as holding a Modbus coil ON for the entire override period. The event and the resulting timed state are separate points.
+This is not the same as holding a Modbus coil ON for the entire override period. The event, timer-active status and effective occupied state are separate points.
 
 ## Signal path
 
