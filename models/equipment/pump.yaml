@@ -1,0 +1,107 @@
+model_id: pump
+model_version: 1.0.0
+example_instance_id: P-101
+display_name: Process Pump
+domain:
+  - industrial_automation
+  - building_automation
+description: Generic motor-driven pump for fluid transfer.
+points:
+  - name: start_command
+    category: command
+    data_type: boolean
+    unit: null
+    direction: write
+    required: true
+    description: Request pump start; subject to mode, permissives, interlocks and faults.
+  - name: stop_command
+    category: command
+    data_type: boolean
+    unit: null
+    direction: write
+    required: true
+    description: Request pump stop.
+  - name: reset_command
+    category: command
+    data_type: boolean
+    unit: null
+    direction: write
+    required: true
+    description: Request reset of resettable latched faults after the fault cause is cleared.
+  - name: mode
+    category: mode
+    data_type: enum
+    values: [manual, auto]
+    unit: null
+    direction: read_write
+    required: true
+    description: Pump operating mode selection.
+  - name: speed_setpoint
+    category: setpoint
+    data_type: real
+    range: [0, 100]
+    unit: percent
+    direction: read_write
+    required: false
+    description: Requested speed reference for variable-speed pump variants.
+  - name: running_status
+    category: status
+    data_type: boolean
+    unit: null
+    direction: read
+    required: true
+    description: Controller/equipment running state.
+  - name: ready_status
+    category: status
+    data_type: boolean
+    unit: null
+    direction: read
+    required: true
+    description: Pump availability according to the configured model.
+  - name: run_feedback
+    category: measurement
+    data_type: boolean
+    unit: null
+    direction: read
+    required: true
+    description: Run indication from the configured feedback source.
+  - name: fault_status
+    category: status
+    data_type: boolean
+    unit: null
+    direction: read
+    required: true
+    description: Active pump fault summary.
+  - name: flow_rate
+    category: measurement
+    data_type: real
+    range: [0, null]
+    unit: L/min
+    direction: read
+    required: true
+    description: Measured or simulated process flow.
+  - name: speed_feedback
+    category: measurement
+    data_type: real
+    range: [0, 100]
+    unit: percent
+    direction: read
+    required: false
+    description: Measured or simulated normalized speed.
+  - name: low_flow_alarm
+    category: alarm
+    data_type: boolean
+    unit: null
+    direction: read
+    required: false
+    description: Low flow under configured running conditions.
+relationships:
+  - type: driven_by
+    target: VFD-101
+    required: false
+  - type: takes_suction_from
+    target: T-101
+    required: false
+  - type: discharges_through
+    target: VLV-101
+    required: false
