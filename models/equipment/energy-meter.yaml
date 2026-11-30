@@ -1,0 +1,84 @@
+model_id: energy_meter
+model_version: 1.0.0
+example_instance_id: EM-101
+display_name: Electrical Energy Meter
+domain:
+  - industrial_automation
+  - building_automation
+description: Electrical meter monitoring a configured feeder or distribution point.
+points:
+  - name: voltage
+    category: measurement
+    data_type: real
+    range: [0, null]
+    unit: V
+    direction: read
+    required: true
+    description: RMS voltage; phase/line basis must be defined by implementation.
+  - name: current
+    category: measurement
+    data_type: real
+    range: [0, null]
+    unit: A
+    direction: read
+    required: true
+    description: RMS current; phase or aggregate basis must be defined.
+  - name: frequency
+    category: measurement
+    data_type: real
+    range: [0, null]
+    unit: Hz
+    direction: read
+    required: true
+    description: Electrical supply frequency.
+  - name: active_power
+    category: measurement
+    data_type: real
+    range: [null, null]
+    unit: kW
+    direction: read
+    required: true
+    description: Active power; sign convention must be defined for import/export.
+  - name: power_factor
+    category: measurement
+    data_type: real
+    range: [-1, 1]
+    unit: dimensionless
+    direction: read
+    required: true
+    description: Power factor; dimensionless, not a percentage.
+  - name: active_energy_import
+    category: measurement
+    data_type: real
+    range: [0, null]
+    unit: kWh
+    direction: read
+    required: true
+    description: Accumulated imported active energy.
+  - name: demand
+    category: measurement
+    data_type: real
+    range: [0, null]
+    unit: kW
+    direction: read
+    required: false
+    description: Demand; integration window and method are meter-specific.
+  - name: communication_status
+    category: status
+    data_type: enum
+    values: [online, stale, unavailable]
+    unit: null
+    direction: read
+    required: true
+    description: Communication/data freshness state.
+  - name: meter_fault
+    category: alarm
+    data_type: boolean
+    unit: null
+    direction: read
+    required: false
+    description: Meter/device fault summary if available.
+relationships:
+  - type: monitors
+    target: configured_electrical_feeder
+    required: true
