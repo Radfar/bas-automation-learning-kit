@@ -1,5 +1,5 @@
 model_id: energy_meter
-model_version: 1.0.0
+model_version: 1.1.0
 example_instance_id: EM-101
 display_name: Electrical Energy Meter
 domain:
@@ -13,6 +13,8 @@ points:
     range: [0, null]
     unit: V
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: RMS voltage; phase/line basis must be defined by implementation.
   - name: current
@@ -21,6 +23,8 @@ points:
     range: [0, null]
     unit: A
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: RMS current; phase or aggregate basis must be defined.
   - name: frequency
@@ -29,6 +33,8 @@ points:
     range: [0, null]
     unit: Hz
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Electrical supply frequency.
   - name: active_power
@@ -37,6 +43,8 @@ points:
     range: [null, null]
     unit: kW
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Active power; sign convention must be defined for import/export.
   - name: power_factor
@@ -45,6 +53,8 @@ points:
     range: [-1, 1]
     unit: dimensionless
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Power factor; dimensionless, not a percentage.
   - name: active_energy_import
@@ -53,6 +63,8 @@ points:
     range: [0, null]
     unit: kWh
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Accumulated imported active energy.
   - name: demand
@@ -61,6 +73,8 @@ points:
     range: [0, null]
     unit: kW
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: false
     description: Demand; integration window and method are meter-specific.
   - name: communication_status
@@ -69,6 +83,8 @@ points:
     values: [online, stale, unavailable]
     unit: null
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Communication/data freshness state.
   - name: meter_fault
@@ -76,6 +92,8 @@ points:
     data_type: boolean
     unit: null
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: false
     description: Meter/device fault summary if available.
 relationships:
