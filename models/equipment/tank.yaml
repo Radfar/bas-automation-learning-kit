@@ -1,5 +1,5 @@
 model_id: tank
-model_version: 1.0.0
+model_version: 1.1.0
 example_instance_id: T-101
 display_name: Storage Tank
 domain:
@@ -12,6 +12,8 @@ points:
     range: [0, 100]
     unit: percent
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Level as percentage of configured usable measurement span.
   - name: low_level_setpoint
@@ -20,6 +22,8 @@ points:
     range: [0, 100]
     unit: percent
     direction: read_write
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Low-level threshold; must be less than high-level threshold.
   - name: high_level_setpoint
@@ -28,6 +32,8 @@ points:
     range: [0, 100]
     unit: percent
     direction: read_write
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: High-level threshold; must be greater than low-level threshold.
   - name: low_level_status
@@ -35,6 +41,8 @@ points:
     data_type: boolean
     unit: null
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Level is at or below configured low threshold.
   - name: high_level_status
@@ -42,6 +50,8 @@ points:
     data_type: boolean
     unit: null
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Level is at or above configured high threshold.
   - name: low_level_alarm
@@ -49,6 +59,8 @@ points:
     data_type: boolean
     unit: null
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: false
     description: Configured low-level alarm condition.
   - name: high_level_alarm
@@ -56,13 +68,17 @@ points:
     data_type: boolean
     unit: null
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: false
     description: Configured high-level alarm condition.
   - name: temperature
     category: measurement
     data_type: real
-    unit: degC
+    unit: degF
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: false
     description: Liquid temperature if sensor/model includes it.
 relationships:
