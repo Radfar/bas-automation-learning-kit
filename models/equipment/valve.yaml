@@ -1,0 +1,72 @@
+model_id: valve
+model_version: 1.0.0
+example_instance_id: VLV-101
+display_name: Control Valve
+domain:
+  - industrial_automation
+  - building_automation
+description: Generic valve with a modulating base variant and optional two-position variant.
+variant: modulating
+points:
+  - name: position_setpoint
+    category: setpoint
+    data_type: real
+    range: [0, 100]
+    unit: percent
+    direction: read_write
+    required: true
+    description: Requested modulating valve position.
+  - name: position_feedback
+    category: measurement
+    data_type: real
+    range: [0, 100]
+    unit: percent
+    direction: read
+    required: true
+    description: Actual or simulated valve position.
+  - name: open_status
+    category: status
+    data_type: boolean
+    unit: null
+    direction: read
+    required: true
+    description: Open state based on configured feedback threshold.
+  - name: closed_status
+    category: status
+    data_type: boolean
+    unit: null
+    direction: read
+    required: true
+    description: Closed state based on configured feedback threshold.
+  - name: in_position_status
+    category: status
+    data_type: boolean
+    unit: null
+    direction: read
+    required: false
+    description: Feedback is within configured tolerance of setpoint.
+  - name: actuator_fault
+    category: alarm
+    data_type: boolean
+    unit: null
+    direction: read
+    required: false
+    description: Actuator fault summary.
+variant_points:
+  two_position:
+    - name: open_command
+      category: command
+      data_type: boolean
+      unit: null
+      direction: write
+      description: Request valve open.
+    - name: close_command
+      category: command
+      data_type: boolean
+      unit: null
+      direction: write
+      description: Request valve close; contradictory simultaneous requests are invalid.
+relationships:
+  - type: installed_in
+    target: process_or_hvac_line
+    required: false
