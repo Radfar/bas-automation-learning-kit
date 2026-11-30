@@ -1,0 +1,71 @@
+model_id: tank
+model_version: 1.0.0
+example_instance_id: T-101
+display_name: Storage Tank
+domain:
+  - industrial_automation
+description: Generic vessel for level monitoring and threshold-based process exercises.
+points:
+  - name: level
+    category: measurement
+    data_type: real
+    range: [0, 100]
+    unit: percent
+    direction: read
+    required: true
+    description: Level as percentage of configured usable measurement span.
+  - name: low_level_setpoint
+    category: setpoint
+    data_type: real
+    range: [0, 100]
+    unit: percent
+    direction: read_write
+    required: true
+    description: Low-level threshold; must be less than high-level threshold.
+  - name: high_level_setpoint
+    category: setpoint
+    data_type: real
+    range: [0, 100]
+    unit: percent
+    direction: read_write
+    required: true
+    description: High-level threshold; must be greater than low-level threshold.
+  - name: low_level_status
+    category: status
+    data_type: boolean
+    unit: null
+    direction: read
+    required: true
+    description: Level is at or below configured low threshold.
+  - name: high_level_status
+    category: status
+    data_type: boolean
+    unit: null
+    direction: read
+    required: true
+    description: Level is at or above configured high threshold.
+  - name: low_level_alarm
+    category: alarm
+    data_type: boolean
+    unit: null
+    direction: read
+    required: false
+    description: Configured low-level alarm condition.
+  - name: high_level_alarm
+    category: alarm
+    data_type: boolean
+    unit: null
+    direction: read
+    required: false
+    description: Configured high-level alarm condition.
+  - name: temperature
+    category: measurement
+    data_type: real
+    unit: degC
+    direction: read
+    required: false
+    description: Liquid temperature if sensor/model includes it.
+relationships:
+  - type: supplies_suction_to
+    target: P-101
+    required: false
