@@ -1,69 +1,114 @@
 model_id: vav
-model_version: 1.0.0
+model_version: 1.1.0
 example_instance_id: VAV-101
-display_name: Variable Air Volume Terminal
+display_name: Pressure-Independent VAV Terminal
 domain:
   - building_automation
-description: HVAC terminal unit controlling zone airflow; reheat is an optional variant.
+description: Single-duct pressure-independent VAV terminal with local DDC control and optional hot-water reheat.
 points:
   - name: occupied_status
     category: status
     data_type: boolean
     unit: null
     direction: read
+    access_scope: controller_internal
+    command_behavior: not_applicable
     required: true
-    description: Zone/terminal occupancy state.
+    description: Effective zone occupancy state after schedule and timed override.
+  - name: occupancy_override_request
+    category: command
+    data_type: boolean
+    unit: null
+    direction: write
+    access_scope: local_input
+    command_behavior: momentary
+    required: false
+    description: Momentary local pushbutton event that starts a temporary-occupancy timer.
   - name: zone_temperature_setpoint
     category: setpoint
     data_type: real
-    unit: degC
+    unit: degF
     direction: read_write
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Active zone temperature target.
   - name: minimum_airflow_setpoint
     category: setpoint
     data_type: real
     range: [0, null]
-    unit: m3/h
+    unit: cfm
     direction: read_write
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
-    description: Minimum airflow target or limit.
+    description: Minimum primary airflow limit.
   - name: maximum_airflow_setpoint
     category: setpoint
     data_type: real
     range: [0, null]
-    unit: m3/h
+    unit: cfm
     direction: read_write
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
-    description: Maximum airflow target or limit; must be >= minimum.
+    description: Maximum primary airflow limit; must be greater than or equal to minimum.
+  - name: airflow_setpoint
+    category: setpoint
+    data_type: real
+    range: [0, null]
+    unit: cfm
+    direction: read
+    access_scope: controller_internal
+    command_behavior: not_applicable
+    required: true
+    description: Active airflow target calculated by local zone control sequence.
   - name: zone_temperature
     category: measurement
     data_type: real
-    unit: degC
+    unit: degF
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Zone temperature.
   - name: airflow
     category: measurement
     data_type: real
     range: [0, null]
-    unit: m3/h
+    unit: cfm
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
-    description: Measured or simulated terminal airflow.
-  - name: damper_position
+    description: Measured primary airflow.
+  - name: damper_output_command
+    category: controller_output
+    data_type: real
+    range: [0, 100]
+    unit: percent
+    direction: read
+    access_scope: controller_internal
+    command_behavior: not_applicable
+    required: true
+    description: Local controller's modulating output to the damper actuator.
+  - name: damper_position_feedback
     category: measurement
     data_type: real
     range: [0, 100]
     unit: percent
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
-    description: Actual/modelled damper position, not necessarily the supervisory command.
+    description: Actual or modeled damper position feedback.
   - name: heating_status
     category: status
     data_type: boolean
     unit: null
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: false
     description: Reheat/heating active if fitted.
   - name: cooling_status
@@ -71,6 +116,8 @@ points:
     data_type: boolean
     unit: null
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: false
     description: Cooling demand/state if implemented.
   - name: low_airflow_alarm
@@ -78,6 +125,8 @@ points:
     data_type: boolean
     unit: null
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: false
     description: Airflow below configured criterion.
   - name: temperature_deviation_alarm
@@ -85,24 +134,38 @@ points:
     data_type: boolean
     unit: null
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: false
     description: Zone temperature outside configured alarm band.
 variant_points:
-  reheat:
-    - name: reheat_valve_position_setpoint
-      category: setpoint
+  hot_water_reheat:
+    - name: reheat_valve_output_command
+      category: controller_output
       data_type: real
       range: [0, 100]
       unit: percent
-      direction: read_write
-      description: Reheat valve position target.
+      direction: read
+      access_scope: controller_internal
+      command_behavior: not_applicable
+      description: Local controller's modulating output to the reheat valve actuator.
     - name: reheat_valve_position_feedback
       category: measurement
       data_type: real
       range: [0, 100]
       unit: percent
       direction: read
+      access_scope: supervisory
+      command_behavior: not_applicable
       description: Reheat valve actual/modelled position.
+    - name: discharge_air_temperature
+      category: measurement
+      data_type: real
+      unit: degF
+      direction: read
+      access_scope: supervisory
+      command_behavior: not_applicable
+      description: VAV discharge-air temperature.
 relationships:
   - type: receives_supply_air_from
     target: AHU-101
