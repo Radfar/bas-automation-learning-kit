@@ -1,5 +1,5 @@
 model_id: vfd
-model_version: 1.0.0
+model_version: 1.1.0
 example_instance_id: VFD-101
 display_name: Variable Frequency Drive
 domain:
@@ -7,40 +7,32 @@ domain:
   - building_automation
 description: Generic AC drive controlling a motor.
 points:
-  - name: enable_command
+  - name: run_enable_command
+    category: command
+    data_type: boolean
+    unit: null
+    direction: read_write
+    access_scope: supervisory
+    command_behavior: maintained
+    required: true
+    description: Maintained drive run request for the direct fieldbus-control exercise.
+  - name: fault_reset_request
     category: command
     data_type: boolean
     unit: null
     direction: write
+    access_scope: supervisory
+    command_behavior: momentary
     required: true
-    description: Request drive enable, subject to drive configuration.
-  - name: start_command
-    category: command
-    data_type: boolean
-    unit: null
-    direction: write
-    required: true
-    description: Request drive run.
-  - name: stop_command
-    category: command
-    data_type: boolean
-    unit: null
-    direction: write
-    required: true
-    description: Request drive stop.
-  - name: fault_reset_command
-    category: command
-    data_type: boolean
-    unit: null
-    direction: write
-    required: true
-    description: Request reset after the fault cause has cleared.
+    description: Momentary reset request after the fault cause has cleared.
   - name: frequency_setpoint
     category: setpoint
     data_type: real
     range: [0, null]
     unit: Hz
     direction: read_write
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Requested output frequency; maximum is drive-configuration dependent.
   - name: ready_status
@@ -48,6 +40,8 @@ points:
     data_type: boolean
     unit: null
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Drive ready indication.
   - name: running_status
@@ -55,13 +49,17 @@ points:
     data_type: boolean
     unit: null
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Drive reports running.
   - name: fault_status
-    category: status
+    category: alarm
     data_type: boolean
     unit: null
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Drive fault summary.
   - name: frequency_feedback
@@ -70,6 +68,8 @@ points:
     range: [0, null]
     unit: Hz
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Actual output frequency.
   - name: speed_feedback
@@ -78,6 +78,8 @@ points:
     range: [0, 100]
     unit: percent
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: true
     description: Normalized motor speed feedback.
   - name: motor_current
@@ -86,6 +88,8 @@ points:
     range: [0, null]
     unit: A
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: false
     description: Motor/output current as defined by the drive.
   - name: active_power
@@ -94,6 +98,8 @@ points:
     range: [0, null]
     unit: kW
     direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
     required: false
     description: Active power when exposed by the selected drive.
 relationships:
