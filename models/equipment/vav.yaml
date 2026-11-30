@@ -24,6 +24,15 @@ points:
     command_behavior: momentary
     required: false
     description: Momentary local pushbutton event that starts a temporary-occupancy timer.
+  - name: occupancy_override_active
+    category: status
+    data_type: boolean
+    unit: null
+    direction: read
+    access_scope: supervisory
+    command_behavior: not_applicable
+    required: false
+    description: Temporary-occupancy override timer is currently active.
   - name: zone_temperature_setpoint
     category: setpoint
     data_type: real
