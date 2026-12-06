@@ -98,7 +98,7 @@ This repository summarizes design intent for learning. It does not reproduce cop
 
 | Document | Purpose |
 |---|---|
-| [AHU-101 Instrument Index](AHU-101-instrument-index.md) | Instrument tags, location, function, signal, units and selection status |
+| [AHU-101 Instrument Index](AHU-101-instrument-index.md) / [CSV schedule](AHU-101-instrument-index.csv) | Instrument tags, location, function, signal, units and selection status |
 | [AHU-101 Functional P&ID](AHU-101-functional-PID.md) | Air path, hydronic interfaces, instruments and control relationships |
 | [AHU-101 Sequence of Operation](AHU-101-sequence-of-operation.md) | Operating modes, control loops, safeties and alarms |
 | [VAV Terminal Instrumentation](VAV-terminal-instrumentation.md) | Pressure-independent airflow and zone-level points |
