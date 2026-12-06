@@ -37,6 +37,8 @@ The first realistic BAS application is a single-duct, pressure-independent VAV s
 
 The [AHU/VAV reference sequence](docs/01-common-object-model/north-american-hvac-reference-sequence.md) documents maintained fan enable, momentary reset/occupancy override events, controller I/O, feedback and the physical signal paths.
 
+The [Canadian Commercial HVAC Engineering Design package](docs/08-hvac-engineering-design/README.md) expands this into a hypothetical Ontario office-building case study with four VAV terminals, an AHU instrument index, functional P&ID, sequence of operation, VAV instrumentation and a proposed CAD/document register. It is explicitly a preliminary learning design, not a construction specification.
+
 The [laptop-only HVAC lab](exercises/hvac-laptop-lab.md) is designed around a virtual DDC controller, Modbus TCP server, Node.js Web HMI/SCADA and simulated process I/O. Students can program, operate, trend and troubleshoot the system without physical HVAC hardware.
 
 ## Seven learning phases
@@ -54,8 +56,9 @@ The order is intentional: Modbus TCP provides an accessible first protocol; Modb
 ## Repository map
 
 - `docs/01-common-object-model/` — equipment semantics and North American HVAC reference sequence.
-- `models/equipment/` — canonical, machine-readable YAML equipment templates.
 - `docs/02-modbus-tcp/` through `docs/07-mqtt-sparkplug/` — protocol-specific material.
+- `docs/08-hvac-engineering-design/` — Canadian commercial HVAC engineering case study and documentation package.
+- `models/equipment/` — canonical, machine-readable YAML equipment templates.
 - `simulations/` — virtual equipment/process simulators.
 - `physical/` — optional physical-device experiments. ESP32 is an IoT/edge extension, not a replacement for industrial DDC/PLC hardware.
 - `scada/` — HMI/SCADA integration.
@@ -70,14 +73,14 @@ The order is intentional: Modbus TCP provides an accessible first protocol; Modb
 - Command acceptance, controller output, equipment state and physical feedback are distinct concepts. A successful network write alone does not prove that equipment operated.
 - The models are educational abstractions. They are not safety-rated control designs, certified equipment specifications, or substitutes for manufacturer documentation and project engineering.
 - Real installations vary. Optional points, interlocks, operating modes, ranges and control sequences must be adapted to the actual equipment and application.
-- HVAC examples use North American customary units where applicable, while preserving explicit unit metadata for SI integration.
+- HVAC examples use SI as the primary engineering basis and include North American customary equivalents where useful (for example Pa / in. w.c., L/s / CFM and °C / °F). Numeric values must always retain explicit unit metadata.
 
 ## Start here
 
-Read [Phase 1 — Common Equipment/Object Model](docs/01-common-object-model/README.md), then review the [canonical data model](docs/01-common-object-model/canonical-data-model.md), the [AHU/VAV reference sequence](docs/01-common-object-model/north-american-hvac-reference-sequence.md), and the [laptop HVAC lab](exercises/hvac-laptop-lab.md).
+Read [Phase 1 — Common Equipment/Object Model](docs/01-common-object-model/README.md), then review the [canonical data model](docs/01-common-object-model/canonical-data-model.md), the [AHU/VAV reference sequence](docs/01-common-object-model/north-american-hvac-reference-sequence.md), the [Canadian HVAC engineering package](docs/08-hvac-engineering-design/README.md), and the [laptop HVAC lab](exercises/hvac-laptop-lab.md).
 
 ## Project status
 
-**Current focus: Phase 1 revised draft and Phase 2 Modbus TCP mapping.**
+**Current focus: Phase 1 revised draft, Phase 2 Modbus TCP mapping, and development of the Canadian HVAC engineering reference package.**
 
-The canonical model and initial HVAC register map are teaching drafts. Register mapping and executable simulator behavior will be validated as the hands-on labs are implemented.
+The canonical model and initial HVAC register map are teaching drafts. Register mapping, instrument selections and executable simulator behavior will be validated as the hands-on labs and engineering documents are reviewed and implemented.
