@@ -19,6 +19,9 @@ Define a shared, protocol-independent description of the seven equipment types u
 The kit includes a North American-style single-duct VAV AHU reference sequence:
 - [AHU/VAV reference sequence](north-american-hvac-reference-sequence.md)
 - [Laptop-only HVAC lab architecture](../../exercises/hvac-laptop-lab.md)
+- [Canadian commercial HVAC engineering design package](../08-hvac-engineering-design/README.md)
+
+The engineering package expands the AHU example to four pressure-independent VAV terminals and defines a preliminary instrument index, functional P&ID, sequence of operation and drawing register. It is a learning design, not a construction specification.
 
 ## Phase 1 deliverables
 
