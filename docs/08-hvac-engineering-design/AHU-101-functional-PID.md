@@ -41,6 +41,7 @@ flowchart LR
     TT104[TT-104<br/>Supply Air Temp] -.-> DSP
     PDT102[PDT-102<br/>Duct Static Pressure] -.-> DSP
     PSH101[PSH-101<br/>High Static Limit] -.-> DSP
+    AFS101[AFS-101<br/>Airflow Proof<br/>Optional] -.-> DSP
     PDT103[PDT-103<br/>Building ΔP<br/>Conditional] -.-> REL
     FS101[FS-101<br/>Freezestat] -.-> PH
     SD101[SD-101<br/>Fire Alarm Interface] -.-> DSP
@@ -99,7 +100,10 @@ The chilled-water and heating-water plants are outside this first AHU package. V
 - Show its hardwired protective contact path separately from the BAS analog temperature points.
 - Document trip, reset and post-trip actions in the approved sequence and electrical schematic.
 
-### PSH-101 and SD-101
+### AFS-101, PSH-101 and SD-101
+
+- AFS-101 is an optional independent airflow-proof switch. Its need and location depend on the selected fan-proof strategy and device installation requirements; it is not the same as the VFD run-status contact.
+- PSH-101
 
 - PSH-101 is a high-static limit device with a protective contact path defined by the project engineer. It is not simply another analog pressure trend.
 - SD-101 is a fire-alarm/life-safety interface. Detector type, location, shutdown matrix and reset authority are governed by the approved fire-protection design and AHJ.
@@ -115,6 +119,7 @@ The chilled-water and heating-water plants are outside this first AHU package. V
 | PSH | High-pressure switch |
 | FS | Freezestat / low-temperature limit |
 | AFMS | Airflow measurement station |
+| AFS | Airflow proof switch |
 | VFD | Variable-frequency drive |
 | CHWV / HWV | Chilled-water / heating-water control valve |
 | VAV | Variable-air-volume terminal unit |
