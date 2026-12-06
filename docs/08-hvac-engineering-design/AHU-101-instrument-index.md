@@ -12,6 +12,7 @@ The tags below use common functional letter conventions for readability:
 - **PSH** — pressure switch, high
 - **FS** — freezestat / low-temperature limit switch
 - **AFMS** — airflow measurement station
+- **AFS** — airflow switch / independent airflow proof (where selected)
 - **SD** — duct smoke detector / fire-alarm interface
 - **VFD** — variable-frequency drive
 
@@ -34,13 +35,14 @@ This is a project learning convention, not a claim that the list is a complete I
 | PDT-103 | Building-to-outdoor differential pressure | Building pressure relative to outdoor reference | Representative building pressure pickup and suitable outdoor static reference | AI; low-range differential-pressure transmitter | Conditional: only if direct building-pressure control/monitoring is selected |
 | FS-101 | Low-temperature freezestat | Low-limit trip across heating/preheat coil face | Capillary/element arranged per manufacturer across the coil face | DI; hardwired safety/permissive circuit, plus BAS status where available | Core for this cold-climate learning configuration |
 | SD-101 | Duct smoke detector interface | Smoke alarm / shutdown status | Location and sampling arrangement by fire-protection design | DI/status interface from approved fire-alarm system | Conditional on fire/life-safety design; not a BAS-designed detector circuit |
+| AFS-101 | Supply airflow proof switch | Independent airflow-proving contact, if selected by the design | Supply fan discharge / supply duct at a manufacturer-approved representative location | DI; dry contact per device/controller design | Optional; use only when the approved fan-proof strategy requires it |
 | VFD-101 | Supply fan drive interface | Run command, run status, fault, speed reference and speed feedback | AHU electrical/control panel and supply fan | DO/DI/AO/AI or approved network points, per drive and DDC design | Core |
 
 ### Notes on instrument selection
 
 1. **Pressure ranges are deliberately TBD.** Select the filter transmitter range from the selected filter's clean and final resistance data. Select the duct-pressure range from calculated/commissioned operating pressure and controller resolution. Select the building-pressure range from the engineered building pressurization strategy.
 2. **Do not use a fixed dirty-filter threshold without context.** The filter manufacturer's final recommended resistance and the owner's maintenance strategy govern the alarm. In VAV operation, filter pressure drop changes with airflow; the control strategy should account for operating airflow or use an appropriate commissioned alarm method.
-3. **Duct static pressure is not fan differential pressure.** PDT-102 is the feedback for the supply duct static-pressure loop. A separate fan inlet/outlet pressure measurement may be added for diagnostics or fan-performance monitoring, but is not a default substitute for fan run proof.
+3. **Duct static pressure, fan run status and airflow proof are different.** PDT-102 is the feedback for the supply duct static-pressure loop. VFD-101 provides drive status. AFS-101 is an optional independent airflow-proof switch where required by the approved sequence. A separate fan inlet/outlet pressure measurement may be added for diagnostics or fan-performance monitoring, but is not automatically a run-proof device.
 4. **Outdoor airflow measurement method matters.** This reference uses an airflow measurement station (AFMS). ASHRAE Guideline 36 addenda distinguish configurations using a dedicated minimum-OA damper and differential-pressure measurement from configurations using an AFMS. A single common minimum-OA/economizer damper should not be paired with the unsupported single-common-damper/ΔP arrangement described in the cited addendum.
 5. **Building pressure is conditional.** Do not add a building differential-pressure loop merely because a sensor is available. The mechanical design must establish the desired pressure relationship, reference location, relief path, operating modes, limits and response to doors/weather/stack effect.
 6. **Freezestat is not an ordinary analog temperature point.** The protective action and reset method must follow the selected device, approved sequence and applicable design requirements. BAS monitoring is supplementary.
