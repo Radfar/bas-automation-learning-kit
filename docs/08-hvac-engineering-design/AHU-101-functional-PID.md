@@ -103,8 +103,6 @@ The chilled-water and heating-water plants are outside this first AHU package. V
 ### AFS-101, PSH-101 and SD-101
 
 - AFS-101 is an optional independent airflow-proof switch. Its need and location depend on the selected fan-proof strategy and device installation requirements; it is not the same as the VFD run-status contact.
-- PSH-101
-
 - PSH-101 is a high-static limit device with a protective contact path defined by the project engineer. It is not simply another analog pressure trend.
 - SD-101 is a fire-alarm/life-safety interface. Detector type, location, shutdown matrix and reset authority are governed by the approved fire-protection design and AHJ.
 
