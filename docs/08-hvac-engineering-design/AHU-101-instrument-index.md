@@ -4,6 +4,8 @@
 
 **Reference design / preliminary instrument index.** Tags and functions are proposed for the learning project. Instrument ranges, exact locations, alarm thresholds, power supplies and final signal interfaces remain subject to design calculations, selected equipment, vendor submittals and controller I/O capability.
 
+A spreadsheet-ready version is available as [AHU-101-instrument-index.csv](AHU-101-instrument-index.csv).
+
 ## 1. Tagging convention
 
 The tags below use common functional letter conventions for readability:
