@@ -34,7 +34,7 @@ The supply fan operating schedule must be coordinated with whether the system in
 6. The controller does not equate a run command with proof of airflow. VFD status, airflow proof and fan-performance diagnostics remain distinct signals.
 7. On a normal stop, the controller stops the fan according to the approved shutdown sequence and places dampers/valves in their defined modes.
 
-The independent proof method must be selected by the designer. A fan differential-pressure transmitter may be used for fan performance diagnostics, but it is not automatically the required run-proof device.
+The independent proof method must be selected by the designer. AFS-101 is an optional airflow-proof switch if required by the approved sequence. A fan differential-pressure transmitter may be used for fan performance diagnostics, but it is not automatically the required run-proof device.
 
 ## 4. Supply duct static-pressure control
 
@@ -51,7 +51,7 @@ The pressure sensor must be installed at the engineered index/critical duct loca
 
 1. The AHU controller monitors TT-104.
 2. The active supply-air temperature setpoint is determined by the approved operating mode and reset strategy.
-3. The controller modulates the heating/cooling coil valves as required by the selected sequence, while respecting economizer, humidity and coil-protection constraints.
+3. In this reference configuration, the chilled-water valve is the normal AHU cooling/dehumidification control element. The hydronic preheat valve is used only as required by the approved preheat/freeze-protection strategy; it is not assumed to be the general zone-heating loop. Zone heating is primarily handled by the VAV terminal reheat sequence where reheat is installed. All coil control and low-limit constraints must match the selected equipment and approved design.
 4. Coil leaving-air sensors TT-105/TT-106 are monitoring/diagnostic points unless the detailed sequence explicitly assigns them a control or limit function.
 5. Sensor failure, valve command/feedback discrepancy (if feedback exists) and inability to maintain the setpoint generate alarms according to the approved alarm matrix.
 
@@ -111,7 +111,7 @@ For each VAV-101 through VAV-104:
 
 | Alarm / condition | Source | Preliminary response | Notes |
 |---|---|---|---|
-| Supply fan fail to start | VFD status / selected airflow proof | Alarm; inhibit or stop according to approved sequence | Separate command and proof |
+| Supply fan fail to start | VFD status and AFS-101 if selected | Alarm; inhibit or stop according to approved sequence | Separate command and proof |
 | VFD fault | VFD fault status | Alarm; stop/restart per drive and project logic | Reset only after cause cleared |
 | High duct static pressure | PSH-101 and/or PDT-102 | Protective action per approved design; alarm | Independent limit contact where specified |
 | Duct static pressure sensor fault | PDT-102 | Alarm; approved fallback | Define plausibility/failure detection |
