@@ -13,13 +13,13 @@ See [Milestone 1 instructions](../../exercises/milestone-1-ahu-temperature-pipel
 
 ## Quick start
 
-\`\`\`powershell
+```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python ahu_temperature_server.py
-\`\`\`
+```
 
-Run \`python test_modbus_read.py\` from a second terminal to verify FC04 communication.
+Run `python test_modbus_read.py` from a second terminal to verify FC04 communication.
 
 This is a localhost-only educational simulator. It is not a controller for live equipment.

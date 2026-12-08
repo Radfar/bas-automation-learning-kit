@@ -41,6 +41,8 @@ The [Canadian Commercial HVAC Engineering Design package](docs/08-hvac-engineeri
 
 The [laptop-only HVAC lab](exercises/hvac-laptop-lab.md) is designed around a virtual DDC controller, Modbus TCP server, Node.js Web HMI/SCADA and simulated process I/O. Students can program, operate, trend and troubleshoot the system without physical HVAC hardware.
 
+The first executable exercise is [Milestone 1 — AHU temperature historian](exercises/milestone-1-ahu-temperature-pipeline.md): Python Modbus TCP simulator → Node-RED → PostgreSQL → Grafana.
+
 ## Seven learning phases
 
 1. **Common Equipment/Object Model** — equipment definitions, point semantics, units, relationships, and a machine-readable model.
