@@ -23,7 +23,7 @@ def main():
         parser.error("--interval must be greater than zero")
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    server = ModbusServer(host=args.host, port=args.port, no_block=True, auto_open=True)
+    server = ModbusServer(host=args.host, port=args.port, no_block=True)
     running = True
 
     def stop_server(_signum, _frame):
