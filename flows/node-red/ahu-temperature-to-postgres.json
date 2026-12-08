@@ -1,0 +1,155 @@
+[
+  {
+    "id": "m1ahu00000000001",
+    "type": "tab",
+    "label": "Milestone 1 - AHU temperature historian",
+    "disabled": false,
+    "info": "Poll AHU-101 supply-air temperature over Modbus TCP and insert timestamped values into PostgreSQL."
+  },
+  {
+    "id": "m1ahu00000000002",
+    "type": "modbus-read",
+    "z": "m1ahu00000000001",
+    "name": "Read AHU SAT (FC04)",
+    "topic": "AHU-101/supply_air_temperature",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "logIOActivities": false,
+    "unitid": "1",
+    "dataType": "InputRegister",
+    "adr": "0",
+    "quantity": "1",
+    "rate": "1",
+    "rateUnit": "s",
+    "delayOnStart": true,
+    "startDelayTime": "1",
+    "server": "m1ahu00000000005",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": false,
+    "x": 190,
+    "y": 140,
+    "wires": [
+      [
+        "m1ahu00000000003"
+      ],
+      []
+    ]
+  },
+  {
+    "id": "m1ahu00000000003",
+    "type": "function",
+    "z": "m1ahu00000000001",
+    "name": "Scale degF and prepare SQL",
+    "func": "// FC04 returns one unsigned register: degF x 10.\nconst raw = Number(Array.isArray(msg.payload) ? msg.payload[0] : msg.payload);\nif (!Number.isInteger(raw) || raw < 0 || raw > 65535) {\n    node.warn('Unexpected Modbus payload; expected one unsigned register.');\n    return null;\n}\nconst temperatureF = raw / 10.0;\nmsg.query = 'INSERT INTO public.point_history (recorded_at, equipment_id, point_name, numeric_value, engineering_unit, source_protocol) VALUES ($1, $2, $3, $4, $5, $6)';\nmsg.params = [new Date(), 'AHU-101', 'supply_air_temperature', temperatureF, 'degF', 'Modbus TCP'];\nmsg.payload = { raw_register: raw, temperature_f: temperatureF };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 140,
+    "wires": [
+      [
+        "m1ahu00000000004",
+        "m1ahu00000000006"
+      ]
+    ]
+  },
+  {
+    "id": "m1ahu00000000004",
+    "type": "postgresql",
+    "z": "m1ahu00000000001",
+    "name": "Insert into PostgreSQL",
+    "postgresdb": "m1ahu00000000007",
+    "output": true,
+    "perrow": false,
+    "rowspermsg": "1",
+    "return_on_error": false,
+    "limit_queries": 0,
+    "x": 760,
+    "y": 140,
+    "wires": [
+      [
+        "m1ahu00000000008"
+      ]
+    ]
+  },
+  {
+    "id": "m1ahu00000000006",
+    "type": "debug",
+    "z": "m1ahu00000000001",
+    "name": "Scaled AHU temperature",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload.temperature_f",
+    "statusType": "msg",
+    "x": 760,
+    "y": 220,
+    "wires": []
+  },
+  {
+    "id": "m1ahu00000000008",
+    "type": "debug",
+    "z": "m1ahu00000000001",
+    "name": "PostgreSQL result",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 990,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "m1ahu00000000005",
+    "type": "modbus-client",
+    "name": "Virtual AHU Modbus TCP",
+    "clienttype": "tcp",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "tcpHost": "127.0.0.1",
+    "tcpPort": "5020",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/ttyUSB0",
+    "serialType": "RTU-BUFFERD",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "unit_id": "1",
+    "commandDelay": "1",
+    "clientTimeout": "1000",
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": "2000",
+    "parallelUnitIdsAllowed": true,
+    "showErrors": false,
+    "showWarnings": true,
+    "showLogs": false
+  },
+  {
+    "id": "m1ahu00000000007",
+    "type": "postgresdb",
+    "name": "PostgreSQL - configure credentials",
+    "hostname": "127.0.0.1",
+    "port": "5432",
+    "db": "bas_learning",
+    "ssl": false,
+    "applicationName": "Node-RED BAS Learning Kit",
+    "max": "10",
+    "idle": "1000",
+    "connectionTimeout": "10000",
+    "user": "SET_DATABASE_USER",
+    "password": "SET_DATABASE_PASSWORD"
+  }
+]
