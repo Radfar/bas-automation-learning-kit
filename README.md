@@ -43,22 +43,28 @@ The [laptop-only HVAC lab](exercises/hvac-laptop-lab.md) is designed around a vi
 
 The first executable exercise is [Milestone 1 — AHU temperature historian](exercises/milestone-1-ahu-temperature-pipeline.md): Python Modbus TCP simulator → Node-RED → PostgreSQL → Grafana.
 
-## Seven learning phases
+## Implementation milestones
+
+- **Milestone 1 — Read-only AHU temperature historian:** implemented and tested. A simulated AHU supply-air temperature is read over Modbus TCP, converted to engineering units in Node-RED, and stored in PostgreSQL for later visualization and analysis.
+- **Milestone 2 — Database-backed canonical equipment model:** the next implementation step. It introduces an equipment registry, protocol-neutral point definitions, separate protocol mappings, and a link from historical samples to canonical point IDs. The migration must preserve the existing Milestone 1 history; it must not alter the separate `building_irrigation` database.
+
+## Eight learning phases
 
 1. **Common Equipment/Object Model** — equipment definitions, point semantics, units, relationships, and a machine-readable model.
 2. **Modbus TCP** — client/server, coils, discrete inputs, input registers, holding registers, function codes, addressing, scaling, and read/write exercises.
 3. **Modbus RTU / RS-485** — serial framing, baud rate, parity, termination, biasing, bus topology, addressing, and commissioning.
 4. **BACnet/IP** — BACnet devices, objects, properties, services, discovery, and IP networking.
 5. **BACnet MS/TP** — BACnet over RS-485, token passing, MAC addressing, baud rate, wiring, and network commissioning.
-6. **OPC UA** — address space, nodes, data types, read/write, subscriptions, security, certificates, and information modeling.
-7. **MQTT / Sparkplug B** — publish/subscribe, topics, payloads, birth/death state, edge nodes, broker connectivity, and IIoT integration.
+6. **EtherNet/IP (CIP)** — Common Industrial Protocol concepts, implicit and explicit messaging, CIP data types, tag-based access, device identity, and industrial Ethernet integration.
+7. **OPC UA** — address space, nodes, data types, read/write, subscriptions, security, certificates, and information modeling.
+8. **MQTT / Sparkplug B** — publish/subscribe, topics, payloads, birth/death state, edge nodes, broker connectivity, and IIoT integration.
 
-The order is intentional: Modbus TCP provides an accessible first protocol; Modbus RTU introduces serial communications; BACnet then develops BAS-specific object modeling over IP and MS/TP transports.
+The order is intentional: Modbus TCP provides an accessible first protocol; Modbus RTU introduces serial communications; BACnet develops BAS-specific object modeling over IP and MS/TP transports; EtherNet/IP introduces CIP-based industrial device communication before OPC UA and MQTT/Sparkplug B address broader interoperability and IIoT integration.
 
 ## Repository map
 
 - `docs/01-common-object-model/` — equipment semantics and North American HVAC reference sequence.
-- `docs/02-modbus-tcp/` through `docs/07-mqtt-sparkplug/` — protocol-specific material.
+- `docs/02-modbus-tcp/` onward — protocol-specific material, including Modbus, BACnet, EtherNet/IP, OPC UA and MQTT/Sparkplug B.
 - `docs/08-hvac-engineering-design/` — Canadian commercial HVAC engineering case study and documentation package.
 - `models/equipment/` — canonical, machine-readable YAML equipment templates.
 - `simulations/` — virtual equipment/process simulators.
@@ -75,7 +81,7 @@ The order is intentional: Modbus TCP provides an accessible first protocol; Modb
 - Command acceptance, controller output, equipment state and physical feedback are distinct concepts. A successful network write alone does not prove that equipment operated.
 - The models are educational abstractions. They are not safety-rated control designs, certified equipment specifications, or substitutes for manufacturer documentation and project engineering.
 - Real installations vary. Optional points, interlocks, operating modes, ranges and control sequences must be adapted to the actual equipment and application.
-- HVAC examples use SI as the primary engineering basis and include North American customary equivalents where useful (for example Pa / in. w.c., L/s / CFM and °C / °F). Numeric values must always retain explicit unit metadata.
+- The HVAC teaching interface uses North American customary units (for example °F, CFM and in. w.c.). Canadian projects may also use SI units; unit metadata must remain explicit, and conversions must occur at a documented interface boundary.
 
 ## Start here
 
@@ -83,6 +89,6 @@ Read [Phase 1 — Common Equipment/Object Model](docs/01-common-object-model/REA
 
 ## Project status
 
-**Current focus: Phase 1 revised draft, Phase 2 Modbus TCP mapping, and development of the Canadian HVAC engineering reference package.**
+**Current focus: Milestone 2 — implementing the database-backed canonical equipment and point registry — alongside Phase 2 Modbus TCP mapping and development of the Canadian HVAC engineering reference package.**
 
 The canonical model and initial HVAC register map are teaching drafts. Register mapping, instrument selections and executable simulator behavior will be validated as the hands-on labs and engineering documents are reviewed and implemented.
