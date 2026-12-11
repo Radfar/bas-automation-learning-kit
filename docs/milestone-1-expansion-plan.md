@@ -2,7 +2,7 @@
 
 ## Decision record
 
-**Status:** Agreed direction; architecture decision record committed; detailed simulator implementation not yet started.  
+**Status:** Detailed AHU/VAV design baseline completed; simulator implementation not yet started.  
 **Repository:** `bas-automation-learning-kit`  
 **Database:** `automation_platform`
 
@@ -87,7 +87,7 @@ Extend `AHU-101` into a more representative air-handling unit. The planned equip
 - Filter differential pressure.
 - Cooling valve command/position and feedback where appropriate.
 
-The detailed point list, process behavior, Modbus register map, scaling, and Node-RED flow changes must be designed and reviewed before implementation. The existing temperature register and history must remain compatible.
+The detailed point list, process behavior, Modbus register map, scaling and controller responsibilities are now documented. Implementation remains staged and must preserve the existing temperature register and history.
 
 ### Stage 1C — Add a VAV terminal
 
@@ -100,7 +100,7 @@ Add a pressure-independent, single-duct VAV terminal associated with the AHU. In
 - Occupancy state and, if implemented, temporary occupancy override.
 - Optional hot-water reheat points.
 
-The simulator should distinguish local DDC control from BAS supervisory functions. The local controller owns the fast airflow/damper loop; the BAS supervises and exchanges appropriate setpoints and status.
+The detailed local VAV DDC responsibilities, zone-demand logic, airflow-loop behavior, command semantics and point allocation are documented. The local controller owns the fast airflow/damper loop; the BAS supervises and exchanges approved setpoints and status.
 
 ### Stage 1D — Add process equipment
 
