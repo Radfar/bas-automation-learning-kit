@@ -153,7 +153,9 @@ A successful Modbus write confirms protocol-layer acceptance only. It does not p
 
 The precedence between occupancy scheduling/mode requests and the maintained AHU enable request is defined in the [AHU/VAV Command Semantics](AHU-VAV-command-semantics.md). The AHU enable request is a master permission, while the mode request selects schedule/mode intent; neither is a direct fan output.
 
-The point-level I/O ownership and register allocation are documented in the [AHU/VAV Point and I/O Schedule](AHU-VAV-point-and-io-schedule.md), the process equations and simulation assumptions in the [Virtual Process Model](AHU-VAV-virtual-process-model.md), and the in-process controller contract in the [AHU/VAV Controller Interface](AHU-VAV-controller-interface.md).\n\n## 7. Staged implementation
+The point-level I/O ownership and register allocation are documented in the [AHU/VAV Point and I/O Schedule](AHU-VAV-point-and-io-schedule.md), the process equations and simulation assumptions in the [Virtual Process Model](AHU-VAV-virtual-process-model.md), and the in-process controller contract in the [AHU/VAV Controller Interface](AHU-VAV-controller-interface.md).
+
+## 7. Staged implementation
 
 1. Preserve and regression-test the existing AHU temperature pipeline.
 2. Build the AHU process model, virtual I/O, and AHU DDC foundation.
@@ -182,6 +184,10 @@ Each stage requires documented points, units, register mapping, repeatable tests
 - [Virtual system design](AHU-101-virtual-system-design.md)
 - [AHU DDC control sequence](AHU-101-DDC-control-sequence.md)
 - [Engineering reference package](README.md)
-- [AHU/VAV Modbus TCP register map](../../02-modbus-tcp/hvac-ahuvav-register-map.md)\n- [AHU/VAV Command Semantics](AHU-VAV-command-semantics.md)\n- [AHU/VAV Controller Interface](AHU-VAV-controller-interface.md)\n- [AHU/VAV Point and I/O Schedule](AHU-VAV-point-and-io-schedule.md)\n- [AHU/VAV Virtual Process Model](AHU-VAV-virtual-process-model.md)
+- [AHU/VAV Modbus TCP register map](../../02-modbus-tcp/hvac-ahuvav-register-map.md)
+- [AHU/VAV Command Semantics](AHU-VAV-command-semantics.md)
+- [AHU/VAV Controller Interface](AHU-VAV-controller-interface.md)
+- [AHU/VAV Point and I/O Schedule](AHU-VAV-point-and-io-schedule.md)
+- [AHU/VAV Virtual Process Model](AHU-VAV-virtual-process-model.md)
 - [AHU/VAV Alarm and Fault Matrix](AHU-VAV-alarm-and-fault-matrix.md)
 - [Milestone 1 expansion plan](../milestone-1-expansion-plan.md)
