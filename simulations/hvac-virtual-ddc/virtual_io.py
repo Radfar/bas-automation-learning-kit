@@ -28,12 +28,15 @@ class PointSample:
 class VirtualIO:
     def __init__(self):
         self._points = {}
+        self._base_qualities = {}
         self._injected_faults = {}
 
     def publish(self, name, value, unit, quality=Quality.GOOD, now=None):
         """Publish a new simulated input sample."""
         timestamp = time.monotonic() if now is None else float(now)
-        actual_quality = self._injected_faults.get(name, Quality(quality))
+        base_quality = Quality(quality)
+        self._base_qualities[name] = base_quality
+        actual_quality = self._injected_faults.get(name, base_quality)
         sample = PointSample(float(value), str(unit), actual_quality, timestamp)
         self._points[name] = sample
         return sample
@@ -51,7 +54,7 @@ class VirtualIO:
     def clear_fault(self, name):
         self._injected_faults.pop(name, None)
         if name in self._points:
-            self._points[name].quality = Quality.GOOD
+            self._points[name].quality = self._base_qualities.get(name, Quality.GOOD)
 
     def read(self, name, max_age_s=None, now=None):
         """Return a sample, marking it STALE when its age exceeds max_age_s."""
