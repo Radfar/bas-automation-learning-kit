@@ -108,6 +108,7 @@ This repository summarizes design intent for learning. It does not reproduce cop
 | [AHU/VAV Controller Interface](AHU-VAV-controller-interface.md) | In-process AHU/VAV controller data contract and loss-of-data behavior |
 | [AHU/VAV Point and I/O Schedule](AHU-VAV-point-and-io-schedule.md) | Canonical points, virtual I/O ownership and register allocation summary |
 | [AHU/VAV Virtual Process Model](AHU-VAV-virtual-process-model.md) | Process equations, dynamic response, assumptions, configuration and fault scenarios |
+| [AHU/VAV Alarm and Fault Matrix](AHU-VAV-alarm-and-fault-matrix.md) | Alarm sources, severity groups, latching, simulated responses and reset tests |
 | [VAV Terminal Instrumentation](VAV-terminal-instrumentation.md) | Pressure-independent airflow and zone-level points |
 | [Drawing Register](drawing-register.md) | Proposed CAD and controls deliverables |
 | [Engineering References](references.md) | Public Canadian, ASHRAE and manufacturer references |
