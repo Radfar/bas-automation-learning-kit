@@ -2,11 +2,11 @@
 
 ## Decision record
 
-**Status:** Agreed direction; expansion plan approved; AHU system/DDC design and revised Modbus map committed; simulator implementation not yet started.  
+**Status:** Agreed direction; architecture decision record committed; detailed simulator implementation not yet started.  
 **Repository:** `bas-automation-learning-kit`  
 **Database:** `automation_platform`
 
-## Why Milestone 1 is being expanded
+## Agreed architecture baseline\n\nThe AHU/VAV architecture and unit policy are recorded in the [Architecture Decision Record](08-hvac-engineering-design/architecture-decision-record.md). Key decisions are separate AHU and per-terminal VAV controllers, SI internal engineering values, customary initial HMI display units, explicit Modbus wire scaling, a Node.js supervisory backend, and an independent Node-RED historian path. The browser does not communicate directly with Modbus.\n\n## Why Milestone 1 is being expanded
 
 The first implementation proved that a basic read-only data-acquisition pipeline works. However, it currently demonstrates only one simulated AHU measurement. That is a useful starting point, but it is not yet a sufficiently representative BAS or industrial automation learning environment.
 
@@ -168,4 +168,4 @@ The Stage 1B design baseline is now documented:
 - [AHU DDC control sequence](08-hvac-engineering-design/AHU-101-DDC-control-sequence.md)
 - [AHU/VAV Modbus TCP register map](02-modbus-tcp/hvac-ahuvav-register-map.md)
 
-Before implementation, inspect the currently deployed Node-RED flow and confirm its live PostgreSQL configuration. The checked-in flow JSON is an older draft and must not be re-imported over the working runtime. Then implement and validate the AHU expansion incrementally: preserve FC04 offset 0, add virtual I/O and process behavior, add fan sequencing, add the two PID loops, and test Modbus reads/writes before connecting the expanded acquisition flow.
+Before implementation, re-verify the checked-in Node-RED flow against the working local runtime and confirm its PostgreSQL configuration; do not overwrite a working runtime by re-importing a repository flow without comparison. Then implement and validate the AHU expansion incrementally: preserve FC04 offset 0, add virtual I/O and process behavior, add fan sequencing, add the two PID loops, and test Modbus reads/writes before extending the historian acquisition flow.
