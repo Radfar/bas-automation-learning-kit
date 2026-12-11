@@ -12,6 +12,9 @@ It covers client/server roles, TCP port, Unit Identifier, function codes, zero-b
 
 ## Practical HVAC lab
 
+The original single-point FC04 exercise (Python Modbus TCP server → Node-RED → PostgreSQL) is preserved in the [legacy AHU Modbus archive](../../archive/legacy-ahutemp-modbus/README.md). It is a useful first exercise before moving to the expanded AHU/VAV register map.
+
+
 Start with the [AHU/VAV Modbus TCP register map](hvac-ahuvav-register-map.md). It demonstrates:
 - maintained AHU enable request;
 - momentary reset and occupancy-override requests;
