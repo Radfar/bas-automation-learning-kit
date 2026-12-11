@@ -100,12 +100,18 @@ This repository summarizes design intent for learning. It does not reproduce cop
 |---|---|
 | [AHU-101 Instrument Index](AHU-101-instrument-index.md) / [CSV schedule](AHU-101-instrument-index.csv) | Instrument tags, location, function, signal, units and selection status |
 | [AHU-101 Functional P&ID](AHU-101-functional-PID.md) | Air path, hydronic interfaces, instruments and control relationships |
-| [AHU-101 Sequence of Operation](AHU-101-sequence-of-operation.md) | Operating modes, control loops, safeties and alarms |
+| [AHU-101 Sequence of Operation](AHU-101-sequence-of-operation.md) | Reference engineering sequence, operating modes, control loops, safeties and alarms |
+| [AHU-101 Virtual System Design](AHU-101-virtual-system-design.md) | Laptop process model, software architecture, DDC/SCADA boundaries and real-system migration strategy |
+| [AHU-101 DDC Control Sequence](AHU-101-DDC-control-sequence.md) | Executable virtual DDC behavior, PID requirements, interlocks, alarms and verification tests |
 | [VAV Terminal Instrumentation](VAV-terminal-instrumentation.md) | Pressure-independent airflow and zone-level points |
 | [Drawing Register](drawing-register.md) | Proposed CAD and controls deliverables |
 | [Engineering References](references.md) | Public Canadian, ASHRAE and manufacturer references |
 
-## 7. Next engineering decisions
+## 7. Relationship to the virtual lab
+
+The engineering reference package describes the hypothetical commercial HVAC system. The laptop implementation is specified separately in the [virtual system design](AHU-101-virtual-system-design.md), [DDC control sequence](AHU-101-DDC-control-sequence.md), and [Modbus TCP register map](../02-modbus-tcp/hvac-ahuvav-register-map.md). The virtual lab is a simplified educational model and must not be treated as a construction or commissioning design.
+
+## 8. Next engineering decisions
 
 The following information must be established before a detailed design can be frozen:
 - Building location and outdoor design conditions.
