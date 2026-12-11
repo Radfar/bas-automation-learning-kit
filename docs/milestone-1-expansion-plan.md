@@ -2,7 +2,7 @@
 
 ## Decision record
 
-**Status:** Agreed direction; expansion plan approved, implementation not yet started.  
+**Status:** Agreed direction; expansion plan approved; AHU system/DDC design and revised Modbus map committed; simulator implementation not yet started.  
 **Repository:** `bas-automation-learning-kit`  
 **Database:** `automation_platform`
 
@@ -162,10 +162,10 @@ Before Milestone 2 resumes:
 
 ## 7. Immediate next task
 
-Design Stage 1B before editing the simulator or Node-RED flow:
+The Stage 1B design baseline is now documented:
 
-1. Review the existing AHU simulator, Node-RED flow, PostgreSQL table, and Grafana dashboard.
-2. Agree the AHU point list and process behavior.
-3. Define the Modbus TCP register map, including register area, offset, function code, raw data type, scaling, units, and access permissions.
-4. Confirm backward compatibility for the existing supply-air temperature point.
-5. Implement and validate the AHU expansion one step at a time.
+- [AHU virtual system design](08-hvac-engineering-design/AHU-101-virtual-system-design.md)
+- [AHU DDC control sequence](08-hvac-engineering-design/AHU-101-DDC-control-sequence.md)
+- [AHU/VAV Modbus TCP register map](02-modbus-tcp/hvac-ahuvav-register-map.md)
+
+Before implementation, inspect the currently deployed Node-RED flow and confirm its live PostgreSQL configuration. The checked-in flow JSON is an older draft and must not be re-imported over the working runtime. Then implement and validate the AHU expansion incrementally: preserve FC04 offset 0, add virtual I/O and process behavior, add fan sequencing, add the two PID loops, and test Modbus reads/writes before connecting the expanded acquisition flow.
