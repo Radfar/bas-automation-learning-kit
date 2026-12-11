@@ -72,7 +72,8 @@ The [BAS/HVAC student terminology glossary](docs/08-hvac-engineering-design/stud
 - `docs/02-modbus-tcp/` onward — protocol-specific material, including Modbus, BACnet, EtherNet/IP, OPC UA and MQTT/Sparkplug B.
 - `docs/08-hvac-engineering-design/` — Canadian commercial HVAC engineering case study and documentation package.
 - `models/equipment/` — canonical, machine-readable YAML equipment templates.
-- `simulations/` — virtual equipment/process simulators.
+- `simulations/hvac-virtual-ddc/` — active modular virtual AHU/DDC implementation.
+- `archive/legacy-ahutemp-modbus/` — preserved original Modbus temperature simulator and Node-RED historian exercise.
 - `physical/` — optional physical-device experiments. ESP32 is an IoT/edge extension, not a replacement for industrial DDC/PLC hardware.
 - `scada/` — HMI/SCADA integration.
 - `exercises/` — student labs and assessment material.
