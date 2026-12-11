@@ -10,7 +10,7 @@ This document translates the wider reference sequence into an incremental laptop
 
 ## 1. Controller responsibility
 
-The virtual AHU DDC shall own:
+The virtual AHU DDC (central AHU controller) shall own:
 - operating mode and effective occupancy state;
 - AHU enable/permissive evaluation;
 - supply-fan run output and start proof;
@@ -20,7 +20,7 @@ The virtual AHU DDC shall own:
 - alarm state and reset handling;
 - publication of read-only status, outputs and measurements.
 
-The Node.js SCADA may request enable, change permitted setpoints and request a reset. It shall not execute the fast PID loops. Node-RED shall not be part of the control loop.
+Each VAV terminal has a separate local VAV DDC instance; it owns that terminal's zone-demand calculation, airflow setpoint, airflow PID loop, damper output and optional reheat. The AHU DDC does not directly control individual VAV dampers. AHU/VAV coordination initially uses an internal software interface, not Modbus polling for fast local control. The Node.js SCADA may request enable, change permitted setpoints and request a reset. It shall not execute the fast PID loops. Node-RED shall not be part of the control loop.
 
 ## 2. Software execution model
 
