@@ -256,3 +256,4 @@ Before declaring this map implemented:
 - [AHU/VAV Point and I/O Schedule](../08-hvac-engineering-design/AHU-VAV-point-and-io-schedule.md)
 - [AHU-101 Virtual System Design](../08-hvac-engineering-design/AHU-101-virtual-system-design.md)
 - [AHU-101 DDC Control Sequence](../08-hvac-engineering-design/AHU-101-DDC-control-sequence.md)
+- [AHU/VAV Alarm and Fault Matrix](../08-hvac-engineering-design/AHU-VAV-alarm-and-fault-matrix.md)
