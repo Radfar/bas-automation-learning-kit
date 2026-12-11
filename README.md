@@ -39,14 +39,15 @@ The [AHU/VAV reference sequence](docs/01-common-object-model/north-american-hvac
 
 The [Canadian Commercial HVAC Engineering Design package](docs/08-hvac-engineering-design/README.md) expands this into a hypothetical Ontario office-building case study with four VAV terminals, an AHU instrument index, functional P&ID, sequence of operation, VAV instrumentation and a proposed CAD/document register. It is explicitly a preliminary learning design, not a construction specification.
 
-The [laptop-only HVAC lab](exercises/hvac-laptop-lab.md) is designed around a virtual DDC controller, Modbus TCP server, Node.js Web HMI/SCADA and simulated process I/O. Students can program, operate, trend and troubleshoot the system without physical HVAC hardware.
+The [laptop-only HVAC lab](exercises/hvac-laptop-lab.md) is designed around a virtual DDC controller, Modbus TCP server, Node.js Web HMI/SCADA and simulated process I/O. Students can program, operate, trend and troubleshoot the system without physical HVAC hardware. The current design specifications are the [AHU virtual system design](docs/08-hvac-engineering-design/AHU-101-virtual-system-design.md), [AHU DDC control sequence](docs/08-hvac-engineering-design/AHU-101-DDC-control-sequence.md), and [AHU/VAV Modbus TCP register map](docs/02-modbus-tcp/hvac-ahuvav-register-map.md).
 
 The first executable exercise is [Milestone 1 — AHU temperature historian](exercises/milestone-1-ahu-temperature-pipeline.md): Python Modbus TCP simulator → Node-RED → PostgreSQL → Grafana.
 
 ## Implementation milestones
 
 - **Milestone 1 — Read-only AHU temperature historian:** implemented and tested. A simulated AHU supply-air temperature is read over Modbus TCP, converted to engineering units in Node-RED, and stored in PostgreSQL for later visualization and analysis.
-- **Milestone 2 — Database-backed canonical equipment model:** the next implementation step. It introduces an equipment registry, protocol-neutral point definitions, separate protocol mappings, and a link from historical samples to canonical point IDs. The migration must preserve the existing Milestone 1 history; it must not alter the separate `building_irrigation` database.
+- **Milestone 1 expansion — AHU/DDC/SCADA lab:** current implementation focus. The original read-only temperature historian remains the verified baseline. The next work is to implement the expanded virtual AHU/DDC process in stages, then connect the Node.js SCADA and mature historian/visualization. See the [Milestone 1 expansion plan](docs/milestone-1-expansion-plan.md) and the AHU design specifications linked above.
+- **Milestone 2 — Database-backed canonical equipment model:** postponed until the expanded Milestone 1 is stable. It will introduce an equipment registry, protocol-neutral point definitions, separate protocol mappings, and a link from historical samples to canonical point IDs. Any migration must preserve the existing Milestone 1 history and must not alter the separate `building_irrigation` database.
 
 ## Eight learning phases
 
@@ -89,6 +90,6 @@ Read [Phase 1 — Common Equipment/Object Model](docs/01-common-object-model/REA
 
 ## Project status
 
-**Current focus: Milestone 2 — implementing the database-backed canonical equipment and point registry — alongside Phase 2 Modbus TCP mapping and development of the Canadian HVAC engineering reference package.**
+**Current focus: Milestone 1 expansion — finalize the AHU virtual process/DDC design, implement the expanded AHU simulator and Modbus points, then build the Node.js graphical SCADA and mature historian. Milestone 2 is postponed until this expanded lab is stable.**
 
 The canonical model and initial HVAC register map are teaching drafts. Register mapping, instrument selections and executable simulator behavior will be validated as the hands-on labs and engineering documents are reviewed and implemented.
