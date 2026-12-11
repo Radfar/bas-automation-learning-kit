@@ -360,6 +360,10 @@ Tests must be repeatable and record PV, SP, output, mode, quality, timestamps an
 
 Do not combine all stages into one untestable implementation. Preserve the existing working pipeline at every stage.
 
-## 17. Safety boundary
+## 17. Alarm matrix reference
+
+The alarm sources, severity groups, latching, simulated responses and reset/clear rules are defined in the [AHU/VAV Alarm and Fault Matrix](AHU-VAV-alarm-and-fault-matrix.md).
+
+## 18. Safety boundary
 
 All controller outputs, process feedback, protective inputs and fault scenarios are simulated. Do not connect this virtual DDC to live actuators, VFDs, fire/life-safety systems or building networks. Real sequences, PID tuning, safeties, interlocks, actuator fail positions and commissioning procedures require qualified project-specific engineering.
