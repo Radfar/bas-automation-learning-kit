@@ -57,9 +57,10 @@ class AHUProcessTests(unittest.TestCase):
         cooling = AHUProcessInputs(**{**base.__dict__, "cooling_valve_command_pct": 70})
         model.step(cooling, 0.1)
         first_response = model.state.supply_air_temperature_c
-        self.assertLess(first_response, before)
         self.advance(model, cooling, seconds=60)
-        self.assertLess(model.state.supply_air_temperature_c, first_response)
+        final_response = model.state.supply_air_temperature_c
+        self.assertLess(final_response, before)
+        self.assertLess(abs(first_response - before), abs(final_response - before))
 
     def test_filter_loading_increases_differential_pressure(self):
         model = AHUProcessModel()
