@@ -183,4 +183,5 @@ Each stage requires documented points, units, register mapping, repeatable tests
 - [AHU DDC control sequence](AHU-101-DDC-control-sequence.md)
 - [Engineering reference package](README.md)
 - [AHU/VAV Modbus TCP register map](../../02-modbus-tcp/hvac-ahuvav-register-map.md)\n- [AHU/VAV Command Semantics](AHU-VAV-command-semantics.md)\n- [AHU/VAV Controller Interface](AHU-VAV-controller-interface.md)\n- [AHU/VAV Point and I/O Schedule](AHU-VAV-point-and-io-schedule.md)\n- [AHU/VAV Virtual Process Model](AHU-VAV-virtual-process-model.md)
+- [AHU/VAV Alarm and Fault Matrix](AHU-VAV-alarm-and-fault-matrix.md)
 - [Milestone 1 expansion plan](../milestone-1-expansion-plan.md)
