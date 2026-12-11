@@ -2,7 +2,7 @@
 
 ## Decision record
 
-**Status:** Detailed AHU/VAV design baseline completed; simulator implementation not yet started.  
+**Status:** Detailed AHU/VAV design baseline completed; initial AHU process/DDC implementation is in progress.  
 **Repository:** `bas-automation-learning-kit`  
 **Database:** `automation_platform`
 
@@ -33,7 +33,9 @@ This is a partial implementation. The complete AHU sequence, fault/alarm lifecyc
 
 ## 1. Existing verified baseline — preserve it
 
-The existing working pipeline is:
+The original working pipeline is preserved as an archived, reproducible learning exercise in [archive/legacy-ahutemp-modbus](../archive/legacy-ahutemp-modbus/README.md). Its original simulator and Node-RED flow are retained for student practice and future compatibility regression. The active expanded simulator is developed separately under `simulations/hvac-virtual-ddc/`.
+
+The original pipeline architecture was:
 
 ```text
 Python AHU Modbus TCP simulator
@@ -89,7 +91,7 @@ Modbus TCP remains the initial common protocol for this expansion. Other protoco
 
 **Status:** Implemented and tested.
 
-Keep the current single-point pipeline operational as the baseline. Any changes must be incremental and must not break the existing simulator, Node-RED flow, database history, or Grafana view.
+Keep the original single-point pipeline preserved as a reproducible legacy exercise. Its simulator and Node-RED flow are archived, not deleted. Use it as a reference and compatibility baseline while the expanded simulator is developed separately. Do not alter its historic database records or the separate `building_irrigation` database.
 
 ### Stage 1B — Expand the AHU
 
@@ -185,4 +187,4 @@ The Stage 1B design baseline is now documented:
 - [AHU DDC control sequence](08-hvac-engineering-design/AHU-101-DDC-control-sequence.md)
 - [AHU/VAV Modbus TCP register map](02-modbus-tcp/hvac-ahuvav-register-map.md)
 
-Before implementation, re-verify the checked-in Node-RED flow against the working local runtime and confirm its PostgreSQL configuration; do not overwrite a working runtime by re-importing a repository flow without comparison. Then implement and validate the AHU expansion incrementally: preserve FC04 offset 0, add virtual I/O and process behavior, add fan sequencing, add the two PID loops, and test Modbus reads/writes before extending the historian acquisition flow.
+The original Node-RED flow has been preserved in the legacy archive; do not import it over a working local runtime without first backing up and comparing flows. Continue implementing and validating the AHU expansion incrementally: preserve FC04 offset 0, add virtual I/O and process behavior, add fan sequencing, add the two PID loops, and test Modbus reads/writes before extending the historian acquisition flow.
