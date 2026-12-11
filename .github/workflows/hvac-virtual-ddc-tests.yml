@@ -1,0 +1,25 @@
+name: Virtual HVAC Python Tests
+
+on:
+  push:
+    paths:
+      - "simulations/hvac-virtual-ddc/**"
+      - ".github/workflows/hvac-virtual-ddc-tests.yml"
+  pull_request:
+    paths:
+      - "simulations/hvac-virtual-ddc/**"
+      - ".github/workflows/hvac-virtual-ddc-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run virtual HVAC unit and integration tests
+        run: python -m unittest discover -s simulations/hvac-virtual-ddc -p "test_*.py" -v
