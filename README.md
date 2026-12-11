@@ -62,6 +62,10 @@ The first executable exercise is [Milestone 1 — AHU temperature historian](exe
 
 The order is intentional: Modbus TCP provides an accessible first protocol; Modbus RTU introduces serial communications; BACnet develops BAS-specific object modeling over IP and MS/TP transports; EtherNet/IP introduces CIP-based industrial device communication before OPC UA and MQTT/Sparkplug B address broader interoperability and IIoT integration.
 
+## Student terminology
+
+The [BAS/HVAC student terminology glossary](docs/08-hvac-engineering-design/student-terminology-glossary.md) explains common acronyms and field jargon used in the equipment models, sequences, instrumentation, control loops, protocols and software architecture.
+
 ## Repository map
 
 - `docs/01-common-object-model/` — equipment semantics and North American HVAC reference sequence.
