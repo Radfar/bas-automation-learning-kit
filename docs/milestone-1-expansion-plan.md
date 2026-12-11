@@ -18,6 +18,19 @@ The decision is to return to Milestone 1, expand the simulated equipment and poi
 
 Milestone 2 (the canonical equipment/object model database migration) is **postponed**. Its current SQL migration must not be executed until the expanded Milestone 1 is stable and its requirements have been reviewed against the canonical YAML equipment templates.
 
+## Implementation progress — current repository state
+
+**Stage 1B is in progress.** The first executable AHU software slice has been added under [simulations/hvac-virtual-ddc](../simulations/hvac-virtual-ddc/README.md):
+
+- Simplified SI-unit AHU air-side process model with bounded fan, damper and valve response.
+- Reusable PID component with output limits and conditional-integral anti-windup.
+- Initial AHU DDC mode resolution, master enable, protective start permissives, fan proof timeout, duct-pressure PID and SAT cooling PID.
+- Cyclic runtime connecting DDC outputs to the process model.
+- Virtual I/O sample layer with engineering units, monotonic timestamps, quality states, stale detection and local fault injection.
+- Unit and integration test cases, plus a GitHub Actions workflow to execute them.
+
+This is a partial implementation. The complete AHU sequence, fault/alarm lifecycle, Modbus mapping, legacy-register regression test and VAV implementation remain outstanding. The new simulation profile parameters are illustrative training assumptions, not real equipment selections.
+
 ## 1. Existing verified baseline — preserve it
 
 The existing working pipeline is:
@@ -80,7 +93,7 @@ Keep the current single-point pipeline operational as the baseline. Any changes 
 
 ### Stage 1B — Expand the AHU
 
-**Next implementation stage.**
+**Status: in progress — initial process/DDC/runtime foundation committed.**
 
 Extend `AHU-101` into a more representative air-handling unit. The planned equipment functions and points include:
 
