@@ -39,7 +39,7 @@ Use a monotonic clock for controller timing. The loop period must be configurabl
 ## 3. Operating modes
 
 The reference modes are:
-- `UNoccupied` / `UNOCCUPIED`
+- `UNOCCUPIED`
 - `OCCUPIED`
 - `WARMUP`
 - `COOLDOWN`
