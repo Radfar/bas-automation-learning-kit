@@ -72,7 +72,7 @@ The selected reference design includes a return-air path and relief arrangement.
 | Layer | Initial implementation | Responsibility |
 |---|---|---|
 | Virtual process / plant | Python module | Air, fan, coil, damper, duct and zone response |
-| Virtual DDC | Python module | Operating modes, permissives, PID loops, sequencing, alarms and virtual I/O |
+| Virtual DDCs | Python modules/classes | Separate AHU DDC and one local VAV DDC instance per terminal; modes, permissives, PID loops, sequencing, alarms and virtual I/O |
 | Modbus TCP server | Python service | Expose controller points to clients; validate supervisory writes |
 | Node.js SCADA backend | Node.js | Modbus client, application API, command validation, live data service |
 | Node.js web HMI | Browser UI | AHU/VAV graphics, controller graphic, operator controls, alarms and trends |
@@ -80,7 +80,7 @@ The selected reference design includes a return-air path and relief arrangement.
 | PostgreSQL | Existing `automation_platform` database | Historical point samples |
 | Grafana | Existing Grafana instance | Historian trends and analytics |
 
-The Python process model and DDC logic must be separate modules with a defined interface, even if they initially run in one Python process. This permits later replacement of the virtual DDC with a real controller without rewriting the process model or SCADA.
+The Python process model and DDC logic must be separate modules with defined interfaces, even if they initially run in one Python process. The AHU DDC and each VAV terminal DDC are separate controller instances. Initially, AHU/VAV coordination uses an internal software interface rather than Modbus polling for fast local control. This permits later replacement of virtual controllers with real controllers without rewriting the process model or SCADA.
 
 ### 3.1 Data paths
 
