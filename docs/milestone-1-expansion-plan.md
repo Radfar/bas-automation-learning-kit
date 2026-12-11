@@ -6,7 +6,11 @@
 **Repository:** `bas-automation-learning-kit`  
 **Database:** `automation_platform`
 
-## Agreed architecture baseline\n\nThe AHU/VAV architecture and unit policy are recorded in the [Architecture Decision Record](08-hvac-engineering-design/architecture-decision-record.md). Key decisions are separate AHU and per-terminal VAV controllers, SI internal engineering values, customary initial HMI display units, explicit Modbus wire scaling, a Node.js supervisory backend, and an independent Node-RED historian path. The browser does not communicate directly with Modbus.\n\n## Why Milestone 1 is being expanded
+## Agreed architecture baseline
+
+The AHU/VAV architecture and unit policy are recorded in the [Architecture Decision Record](08-hvac-engineering-design/architecture-decision-record.md). Key decisions are separate AHU and per-terminal VAV controllers, SI internal engineering values, customary initial HMI display units, explicit Modbus wire scaling, a Node.js supervisory backend, and an independent Node-RED historian path. The browser does not communicate directly with Modbus.
+
+## Why Milestone 1 is being expanded
 
 The first implementation proved that a basic read-only data-acquisition pipeline works. However, it currently demonstrates only one simulated AHU measurement. That is a useful starting point, but it is not yet a sufficiently representative BAS or industrial automation learning environment.
 
