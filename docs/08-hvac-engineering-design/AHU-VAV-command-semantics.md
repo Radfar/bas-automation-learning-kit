@@ -38,6 +38,8 @@ Holding Register 40005 / offset 4 is named `AHU.operating_mode_request` and uses
 
 The resolved mode is a read-only controller state exposed as `AHU.operating_mode`. It is not the same point as the supervisory request.
 
+In the initial profile, AUTO resolves to OFF, UNOCCUPIED or OCCUPIED according to the simulated schedule; STANDBY resolves to the read-only STANDBY state but has no normal fan demand. The resolved-state enum uses 0 OFF, 1 UNOCCUPIED, 2 OCCUPIED, 3 WARMUP, 4 COOLDOWN, 5 SETUP, 6 SETBACK and 7 STANDBY. Reserved modes must not be reported as active until implemented.
+
 In AUTO, the simulated schedule supplies the effective occupancy state. The first lab schedule must be configurable and deterministic (for example, a test profile can hold OCCUPIED continuously); do not rely on the computer's wall-clock schedule unless explicitly configured.
 
 ### 2.2 Master AHU enable request
