@@ -236,5 +236,6 @@ The following values must be supplied as named simulation configuration paramete
 - [AHU/VAV Command Semantics](AHU-VAV-command-semantics.md)
 - [AHU/VAV Controller Interface](AHU-VAV-controller-interface.md)
 - [AHU-101 DDC Control Sequence](AHU-101-DDC-control-sequence.md)
+- [AHU/VAV Alarm and Fault Matrix](AHU-VAV-alarm-and-fault-matrix.md)
 - [AHU-101 Virtual System Design](AHU-101-virtual-system-design.md)
 - [Modbus TCP Register Map](../../02-modbus-tcp/hvac-ahuvav-register-map.md)
