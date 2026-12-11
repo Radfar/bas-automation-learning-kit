@@ -201,14 +201,18 @@ Filter differential pressure shall vary with airflow and a configurable filter-r
 
 ## 8. Units and numeric representation
 
-The initial HMI uses North American customary HVAC units: °F, CFM and in. w.c. Point metadata must carry the unit explicitly. SI display and conversion can be added at a documented boundary; never silently reinterpret stored values.
+The virtual process model and DDC calculations use SI units internally (for example °C, m³/s and Pa). The Modbus register map defines an explicit wire unit, raw type and scaling for each point; the protocol adapter converts between the wire representation and internal SI values.
+
+The initial HMI displays North American customary HVAC units (°F, CFM and in. w.c.). After the core project is complete, a settings menu will allow the user to select display units. Conversion occurs at the presentation boundary. Changing a display preference must not rewrite Modbus values or historian records.
+
+Preserve all existing historian records and their recorded units. The existing legacy supply-air-temperature historian stream remains in °F. New historian points should be normalized to their documented canonical SI unit by the acquisition/conversion stage, with the unit stored explicitly for every sample.
 
 The legacy supply-air temperature point remains:
 - Equipment: `AHU-101`
 - Point: `supply_air_temperature`
 - Modbus TCP FC04, offset 0 (reference 30001)
 - 16-bit register; raw value divided by 10 gives °F
-- Existing positive-temperature values retain their current raw representation.
+- Existing positive-temperature values and historical values retain their current representation.
 
 ## 9. Graphical presentation
 
