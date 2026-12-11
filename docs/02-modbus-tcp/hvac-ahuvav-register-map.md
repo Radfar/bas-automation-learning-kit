@@ -15,7 +15,7 @@ This revision preserves the existing Milestone 1 point without changing its addr
 
 The prior teaching draft assigned operating mode to offset 0. That assignment is superseded by this revision to preserve the working simulator, client test and historian pipeline.
 
-This is an educational allocation, not a manufacturer's register map or a production interface.
+This is an educational allocation, not a manufacturer's register map or a production interface. The process model and DDC use SI internally. This register map defines protocol wire representations; the Modbus adapter converts them to/from internal SI values. The initial HMI displays North American customary HVAC units. The future HMI unit-preference setting will convert values for display only. New historian points should be stored in their documented canonical SI units, while the existing legacy supply-air-temperature historian stream remains in °F.
 
 ## 1. Addressing rules
 
