@@ -27,7 +27,7 @@ Milestone 2 (the canonical equipment/object model database migration) is **postp
 - Initial AHU DDC mode resolution, master enable, protective start permissives, fan proof timeout, duct-pressure PID and SAT cooling PID.
 - Cyclic runtime connecting DDC outputs to the process model.
 - Virtual I/O sample layer with engineering units, monotonic timestamps, quality states, stale detection and local fault injection.
-- Unit and integration test cases, plus a GitHub Actions workflow to execute them.
+- 23 unit/integration tests passing in GitHub Actions (Python 3.12); the first test run exposed an incorrect immediate-response expectation, which was corrected and rerun successfully.
 
 This is a partial implementation. The complete AHU sequence, fault/alarm lifecycle, Modbus mapping, legacy-register regression test and VAV implementation remain outstanding. The new simulation profile parameters are illustrative training assumptions, not real equipment selections.
 
