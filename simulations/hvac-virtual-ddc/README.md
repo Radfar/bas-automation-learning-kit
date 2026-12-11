@@ -13,9 +13,11 @@ This folder contains the first modular implementation slice for the expanded Mil
 - First-order cooling-coil / supply-air temperature response.
 - A reusable PID component with output limits and conditional-integral anti-windup.
 - An initial AHU DDC sequence: operating-mode resolution, master enable, protective start permissives, fan proof timeout, duct-pressure PID and SAT cooling PID.
-- Unit tests for process response, PID action/anti-windup and AHU DDC behavior.
+- A cyclic runtime that connects controller outputs to the process model and publishes a consistent virtual-I/O snapshot.
+- Virtual I/O samples with engineering units, monotonic timestamps, quality states, stale detection and local fault injection.
+- Unit and integration tests for process response, PID action/anti-windup, DDC behavior, quality handling and runtime integration.
 
-This is the first executable AHU process/DDC foundation, not yet the complete AHU sequence, VAV model, virtual I/O quality layer, Modbus adapter or operator interface. Those will be added in subsequent stages.
+This is the first executable AHU process/DDC foundation, not yet the complete AHU sequence, VAV model, Modbus adapter or operator interface. Those will be added in subsequent stages.
 
 ## Engineering boundaries
 
@@ -37,8 +39,7 @@ No third-party packages are required for this first process-model slice.
 
 ## Next implementation stages
 
-1. Add virtual I/O with quality, timestamps and local fault injection.
-2. Complete AHU start/stop, fan proof recovery, alarm latching and protective-response tests.
-3. Add remaining AHU process functions: OA airflow, damper coordination, filter service logic and preheat/freeze response.
-4. Add the Modbus TCP adapter while preserving the legacy FC04 offset 0 point.
-5. Add VAV-101 process model and local VAV DDC.
+1. Complete AHU start/stop, fan proof recovery, alarm latching and protective-response tests.
+2. Add remaining AHU process functions: OA airflow control, damper coordination, filter service logic and preheat/freeze response.
+3. Add the Modbus TCP adapter while preserving the legacy FC04 offset 0 point.
+4. Add VAV-101 process model and local VAV DDC.
