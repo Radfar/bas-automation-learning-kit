@@ -113,7 +113,7 @@ The engineering reference package describes the hypothetical commercial HVAC sys
 
 ## 8. Next engineering decisions
 
-The following information must be established before a detailed design can be frozen:
+The virtual-lab architecture and detailed software design baseline are documented. The following real-building engineering inputs remain TBD and must be established before treating the reference as a project-specific design:
 - Building location and outdoor design conditions.
 - Occupancy, zone areas, design population and ventilation calculations.
 - AHU airflow, fan selection, external static pressure and duct layout.
