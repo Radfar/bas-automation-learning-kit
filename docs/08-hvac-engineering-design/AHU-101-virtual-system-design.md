@@ -211,7 +211,7 @@ The legacy supply-air temperature point remains:
 - Equipment: `AHU-101`
 - Point: `supply_air_temperature`
 - Modbus TCP FC04, offset 0 (reference 30001)
-- 16-bit register; raw value divided by 10 gives °F
+- 16-bit positive UINT16 register; raw value divided by 10 gives °F
 - Existing positive-temperature values and historical values retain their current representation.
 
 ## 9. Graphical presentation
@@ -247,7 +247,7 @@ A future real-system integration must:
 
 All process values, outputs, interlocks and faults in this lab are simulated. Do not connect this Python server or student HMI to live building controls or life-safety systems. Real protective circuits, smoke control, freeze protection, electrical protection, actuator fail positions and alarm priorities require project-specific design and commissioning.
 
-## 12. Related specifications
+## 12. Detailed design specifications\n\n- [Architecture Decision Record](architecture-decision-record.md)\n- [AHU/VAV Command Semantics](AHU-VAV-command-semantics.md)\n- [AHU/VAV Controller Interface](AHU-VAV-controller-interface.md)\n- [AHU/VAV Point and I/O Schedule](AHU-VAV-point-and-io-schedule.md)\n- [AHU/VAV Virtual Process Model](AHU-VAV-virtual-process-model.md)\n\n## 13. Related specifications
 
 - [AHU-101 DDC Control Sequence](AHU-101-DDC-control-sequence.md)
 - [AHU/VAV Modbus TCP Register Map](../../02-modbus-tcp/hvac-ahuvav-register-map.md)
