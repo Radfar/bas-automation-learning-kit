@@ -94,6 +94,10 @@ The design review should identify, as applicable:
 
 This repository summarizes design intent for learning. It does not reproduce copyrighted standards or establish compliance.
 
+## Student terminology
+
+Students can use the [BAS/HVAC terminology glossary](student-terminology-glossary.md) alongside the engineering documents. It defines common equipment, instrumentation, control, commissioning and protocol jargon.
+
 ## 6. Documents in this folder
 
 | Document | Purpose |
