@@ -127,6 +127,7 @@ Resolved operating-mode enum:
 - 4 = COOLDOWN (reserved future)
 - 5 = SETUP (reserved future)
 - 6 = SETBACK (reserved future)
+- 7 = STANDBY (initial profile maps normal fan demand to OFF)
 
 ### 4.2 Additional AHU-101 measurements and outputs
 
