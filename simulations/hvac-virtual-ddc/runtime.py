@@ -17,6 +17,7 @@ class AHULabRuntime:
             "ahu_enable_request": True,
             "operating_mode_request": OperatingMode.OCCUPIED,
             "cooling_enable_request": True,
+            "reset_request": False,
         }
         self.terminal_airflow_request_m3_s = 1.2
         self.last_snapshot = {}
@@ -31,6 +32,7 @@ class AHULabRuntime:
             ahu_enable_request=self.commands["ahu_enable_request"],
             operating_mode_request=self.commands["operating_mode_request"],
             cooling_enable_request=self.commands["cooling_enable_request"],
+            reset_request=self.commands["reset_request"],
             fan_speed_feedback_pct=process_state.fan_speed_feedback_pct,
             duct_static_pressure_pa=process_state.duct_static_pressure_pa,
             supply_air_temperature_c=process_state.supply_air_temperature_c,
