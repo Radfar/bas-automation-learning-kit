@@ -74,7 +74,7 @@ Freeze-protection or other approved protective behavior is evaluated separately 
 5. Assert `AHU.supply_fan_run_output`; this is the DDC's BO to the virtual VFD.
 6. Ramp the fan model toward the current VFD speed reference.
 7. Monitor VFD running feedback and optional independent airflow proof using separate timers/statuses.
-8. If required proof is not received within its configured timeout, latch the fan-fail alarm and remove the run output according to the teaching response.
+8. If required proof is not received within its configured timeout, or is lost beyond its separate configured loss delay after a successful start, latch the fan-fail alarm, remove the run output and inhibit automatic restart.
 9. On normal stop, remove the run output and allow the fan process model to ramp down.
 10. Publish command, output, feedback, mode, permissive and alarm states independently.
 
