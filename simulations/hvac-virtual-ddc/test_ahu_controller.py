@@ -1,4 +1,4 @@
-"""Tests for the initial AHU DDC sequence foundation and normal stop."""
+"""Tests for AHU DDC sequencing, fan proof protection and normal stop."""
 import unittest
 
 from ahu_controller import (
@@ -68,11 +68,84 @@ class AHUControllerTests(unittest.TestCase):
         self.assertFalse(output.duct_pressure_loop_active)
         self.assertTrue(output.critical_sensor_fault)
 
-    def test_fan_fail_to_start_alarm_after_timeout(self):
+    def test_fan_fail_to_start_latches_and_removes_run_command(self):
         controller = AHUController()
-        for _ in range(9):
+        for _ in range(8):
             output = controller.step(self.occupied_inputs(), 1.0)
         self.assertTrue(output.fan_fail_to_start_alarm)
+        self.assertTrue(output.fan_fail_alarm_latched)
+        self.assertFalse(output.fan_run_command)
+        self.assertEqual(output.blocking_reason, "FAN_FAIL_TO_START")
+
+    def test_latched_fan_failure_inhibits_automatic_restart(self):
+        controller = AHUController()
+        for _ in range(8):
+            controller.step(self.occupied_inputs(), 1.0)
+
+        output = controller.step(self.occupied_inputs(), 1.0)
+        self.assertTrue(output.fan_fail_alarm_latched)
+        self.assertFalse(output.fan_run_command)
+        self.assertEqual(output.blocking_reason, "FAN_FAIL_LATCHED")
+
+    def test_fan_proof_loss_after_start_trips_after_configured_delay(self):
+        config = AHUControllerConfig(fan_proof_loss_timeout_s=0.5)
+        controller = AHUController(config)
+        controller.step(self.occupied_inputs(fan_speed_feedback_pct=20.0), 0.1)
+
+        first = controller.step(self.occupied_inputs(fan_speed_feedback_pct=0.0), 0.2)
+        self.assertFalse(first.fan_fail_alarm_latched)
+        self.assertTrue(first.fan_run_command)
+
+        tripped = controller.step(self.occupied_inputs(fan_speed_feedback_pct=0.0), 0.3)
+        self.assertTrue(tripped.fan_fail_alarm_latched)
+        self.assertFalse(tripped.fan_run_command)
+        self.assertEqual(tripped.blocking_reason, "FAN_PROOF_LOST")
+
+    def test_brief_fan_proof_loss_recovers_without_trip(self):
+        config = AHUControllerConfig(fan_proof_loss_timeout_s=0.5)
+        controller = AHUController(config)
+        controller.step(self.occupied_inputs(fan_speed_feedback_pct=20.0), 0.1)
+        controller.step(self.occupied_inputs(fan_speed_feedback_pct=0.0), 0.2)
+
+        recovered = controller.step(self.occupied_inputs(fan_speed_feedback_pct=20.0), 0.1)
+        self.assertTrue(recovered.fan_proven)
+        self.assertFalse(recovered.fan_fail_alarm_latched)
+        self.assertTrue(recovered.fan_run_command)
+
+    def test_reset_is_rejected_while_fan_is_not_stopped(self):
+        controller = AHUController()
+        for _ in range(8):
+            controller.step(self.occupied_inputs(), 1.0)
+        output = controller.step(
+            self.occupied_inputs(reset_request=True, fan_speed_feedback_pct=15.0), 0.1
+        )
+        self.assertTrue(output.fan_fail_alarm_latched)
+        self.assertTrue(output.alarm_reset_rejected)
+        self.assertFalse(output.alarm_reset_accepted)
+
+    def test_reset_is_rejected_while_protective_fault_is_active(self):
+        controller = AHUController()
+        for _ in range(8):
+            controller.step(self.occupied_inputs(), 1.0)
+        output = controller.step(
+            self.occupied_inputs(reset_request=True, high_static_trip=True), 0.1
+        )
+        self.assertTrue(output.fan_fail_alarm_latched)
+        self.assertTrue(output.alarm_reset_rejected)
+
+    def test_reset_clears_latch_after_cause_clears_and_requires_new_edge(self):
+        controller = AHUController()
+        for _ in range(8):
+            controller.step(self.occupied_inputs(), 1.0)
+
+        reset = controller.step(self.occupied_inputs(reset_request=True), 0.1)
+        self.assertTrue(reset.alarm_reset_accepted)
+        self.assertFalse(reset.fan_fail_alarm_latched)
+        self.assertTrue(reset.fan_run_command)
+
+        held = controller.step(self.occupied_inputs(reset_request=True), 0.1)
+        self.assertFalse(held.alarm_reset_accepted)
+        self.assertFalse(held.alarm_reset_rejected)
 
     def test_normal_stop_resets_run_loops_and_commands_shutdown_positions(self):
         config = AHUControllerConfig(
