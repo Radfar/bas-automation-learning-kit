@@ -37,7 +37,7 @@ These labels organize the simulator exercises only. Real alarm priorities requir
 | Freezestat trip | FS-101 BI | A | Follows simulated freezestat behavior | Apply configured freeze response: fan inhibit/stop, OA protective position, preheat protective output | Cause must clear; reset authority follows simulated device policy |
 | High static trip | PSH-101 BI | A | Yes | Stop/inhibit fan; disable pressure loop | Cause clear plus accepted reset |
 | VFD fault | VFD-101 BI | B | Yes in initial lab | Inhibit/stop fan; disable dependent loops | VFD fault clear plus accepted reset |
-| Fan fail to start | VFD running feedback and optional AFS proof | B | Yes | Remove run output per teaching sequence; inhibit automatic restart | Proof cause clear plus accepted reset |
+| Fan fail to start / proof lost | VFD running feedback and optional AFS proof | B | Yes | Remove run output per teaching sequence; inhibit automatic restart | Fan stopped, blocking causes clear, and accepted reset |
 | Duct static-pressure sensor fault | PDT-102 quality/range | B/C | Active while bad; event retained | Disable pressure PID, prevent windup, use configured fallback and alarm | GOOD valid PV restored; reset only if configured as latched |
 | Supply-air temperature sensor fault | TT-104 quality/range | B/C | Active while bad; event retained | Disable SAT PID and cooling demand; apply configured fallback | GOOD valid PV restored |
 | Filter service | PDT-101 plus configured strategy | D | Non-latching by default | Maintenance indication; no automatic fan shutdown | Clears when modeled pressure/airflow criterion returns below reset threshold |
