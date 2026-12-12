@@ -38,6 +38,18 @@ class RuntimeTests(unittest.TestCase):
         self.assertFalse(snapshot["controller"]["fan_run_command"])
         self.assertEqual(snapshot["controller"]["fan_speed_command_pct"], 0.0)
 
+    def test_runtime_reset_command_is_passed_to_controller(self):
+        runtime = AHULabRuntime()
+        for _ in range(80):
+            runtime.step(0.1)
+        self.assertTrue(runtime.last_snapshot["controller"]["fan_proven"])
+
+        # A reset with no latched alarm is rejected; it must not start/stop equipment.
+        runtime.commands["reset_request"] = True
+        snapshot = runtime.step(0.1)
+        self.assertTrue(snapshot["controller"]["alarm_reset_rejected"])
+        self.assertTrue(snapshot["controller"]["fan_run_command"])
+
     def test_runtime_rejects_nonpositive_elapsed_time(self):
         runtime = AHULabRuntime()
         with self.assertRaises(ValueError):
