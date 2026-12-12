@@ -2,6 +2,7 @@
 import unittest
 
 from runtime import AHULabRuntime
+from ahu_controller import OperatingMode
 
 
 class RuntimeTests(unittest.TestCase):
@@ -13,6 +14,29 @@ class RuntimeTests(unittest.TestCase):
         self.assertTrue(snapshot["controller"]["fan_proven"])
         self.assertIsNotNone(runtime.io.read("AHU.supply_air_temperature"))
         self.assertEqual(runtime.io.read("AHU.supply_air_temperature").unit, "degC")
+
+    def test_runtime_normal_stop_commands_fan_off_and_process_decelerates(self):
+        runtime = AHULabRuntime()
+        for _ in range(100):
+            runtime.step(0.1)
+        running_speed = runtime.process.state.fan_speed_feedback_pct
+        self.assertGreater(running_speed, 0.0)
+
+        runtime.commands["ahu_enable_request"] = False
+        snapshot = runtime.step(0.1)
+
+        self.assertFalse(snapshot["controller"]["fan_run_command"])
+        self.assertEqual(snapshot["controller"]["fan_speed_command_pct"], 0.0)
+        self.assertLess(snapshot["process"]["fan_speed_feedback_pct"], running_speed)
+
+    def test_runtime_mode_change_to_unoccupied_stops_fan(self):
+        runtime = AHULabRuntime()
+        for _ in range(100):
+            runtime.step(0.1)
+        runtime.commands["operating_mode_request"] = OperatingMode.UNOCCUPIED
+        snapshot = runtime.step(0.1)
+        self.assertFalse(snapshot["controller"]["fan_run_command"])
+        self.assertEqual(snapshot["controller"]["fan_speed_command_pct"], 0.0)
 
     def test_runtime_rejects_nonpositive_elapsed_time(self):
         runtime = AHULabRuntime()
