@@ -8,10 +8,13 @@ function number(value, digits = 1) {
   return Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : "—";
 }
 function stateText(value) { return value ? "ON" : "OFF"; }
-function setState(id, value, positive = true) {
+function setState(id, value, activeIsGood = true) {
   const element = byId(id);
+  const active = value === "ON" || value === "ACTIVE";
   element.textContent = value;
-  element.className = positive ? (value === "ON" || value === "ACTIVE" ? "good" : "bad") : "";
+  element.className = active
+    ? (activeIsGood ? "good" : "bad")
+    : (activeIsGood ? "bad" : "good");
 }
 function point(data, key) { return data.points[key].value; }
 function addHistory(key, value) {
