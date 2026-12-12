@@ -27,6 +27,11 @@ class AHUControllerConfig:
     fan_proof_timeout_s: float = 8.0
     outdoor_air_start_position_pct: float = 20.0
     return_air_start_position_pct: float = 80.0
+    # These are configurable teaching-profile shutdown commands, not assumed
+    # actuator fail positions for real equipment.
+    outdoor_air_shutdown_position_pct: float = 0.0
+    return_air_shutdown_position_pct: float = 100.0
+    cooling_valve_shutdown_position_pct: float = 0.0
     pressure_kp: float = 0.25
     pressure_ki: float = 0.015
     temperature_kp: float = 8.0
@@ -101,6 +106,29 @@ class AHUController:
             return "OCCUPIED"
         return "STANDBY"
 
+    def _apply_normal_stop_outputs(self):
+        """Remove normal fan demand and place outputs at configured stop commands.
+
+        The process model independently ramps the fan and actuators toward
+        these commands. This method does not model actuator spring-return
+        positions or real fire/freeze protective circuits.
+        """
+        c = self.config
+        out = self.outputs
+        self._fan_start_elapsed_s = 0.0
+        out.fan_run_command = False
+        out.fan_speed_command_pct = 0.0
+        out.outdoor_air_damper_command_pct = c.outdoor_air_shutdown_position_pct
+        out.return_air_damper_command_pct = c.return_air_shutdown_position_pct
+        out.cooling_valve_command_pct = c.cooling_valve_shutdown_position_pct
+        out.fan_proven = False
+        out.fan_fail_to_start_alarm = False
+        out.duct_pressure_loop_active = False
+        out.supply_temperature_loop_active = False
+        out.critical_sensor_fault = False
+        self.pressure_pid.reset(0.0)
+        self.temperature_pid.reset(0.0)
+
     def step(self, inputs: AHUControllerInputs, dt_s: float) -> AHUControllerOutputs:
         if dt_s <= 0:
             raise ValueError("dt_s must be greater than zero")
@@ -126,19 +154,7 @@ class AHUController:
         out.blocking_reason = ",".join(blocking)
 
         if not permitted:
-            self._fan_start_elapsed_s = 0.0
-            out.fan_run_command = False
-            out.fan_speed_command_pct = 0.0
-            out.outdoor_air_damper_command_pct = 0.0
-            out.return_air_damper_command_pct = 100.0
-            out.cooling_valve_command_pct = 0.0
-            out.fan_proven = False
-            out.fan_fail_to_start_alarm = False
-            out.duct_pressure_loop_active = False
-            out.supply_temperature_loop_active = False
-            out.critical_sensor_fault = False
-            self.pressure_pid.reset(0.0)
-            self.temperature_pid.reset(0.0)
+            self._apply_normal_stop_outputs()
             return out
 
         out.fan_run_command = True
