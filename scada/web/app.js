@@ -1,9 +1,6 @@
 "use strict";
 
 const byId = (id) => document.getElementById(id);
-const history = { fan: [], pressure: [], sat: [] };
-const MAX_POINTS = 60;
-
 function number(value, digits = 1) {
   return Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : "—";
 }
@@ -17,10 +14,6 @@ function setState(id, value, activeIsGood = true) {
     : (activeIsGood ? "bad" : "good");
 }
 function point(data, key) { return data.points[key].value; }
-function addHistory(key, value) {
-  history[key].push(Number(value));
-  if (history[key].length > MAX_POINTS) history[key].shift();
-}
 function renderPoints(data) {
   const rows = [
     ["fan_run_command", "BO / DDC output", "bool"],
@@ -80,9 +73,6 @@ function render(data) {
     ? "Fan proof failure is latched" : data.alarms.critical_sensor_fault
       ? "One or more critical sensor inputs are invalid" : "DDC alarm summary";
 
-  addHistory("fan", point(data, "fan_speed_feedback"));
-  addHistory("pressure", point(data, "duct_static_pressure"));
-  addHistory("sat", point(data, "supply_air_temperature"));
   renderPoints(data);
   byId("updated").textContent = "Last update: " + new Date(data.timestamp).toLocaleTimeString();
 }
