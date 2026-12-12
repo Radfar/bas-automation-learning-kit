@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AHU-101 | BAS SCADA</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">BAS</div>
+      <div><strong>Building Automation</strong><span>Learning Lab / SCADA</span></div>
+    </div>
+    <div class="header-right">
+      <div class="equipment-title"><span class="eyebrow">EQUIPMENT OVERVIEW</span><strong>AHU-101</strong></div>
+      <div id="connection" class="connection"><i></i><span>CONNECTING</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-heading">
+      <div>
+        <div class="eyebrow">HVAC SYSTEM / AIR HANDLING</div>
+        <h1>Air Handling Unit</h1>
+        <p>Live process values and local DDC status</p>
+      </div>
+      <div class="mode-panel">
+        <span class="eyebrow">RESOLVED OPERATING MODE</span>
+        <strong id="mode">—</strong>
+        <small id="blocking">No active blocking condition</small>
+      </div>
+    </section>
+
+    <section class="summary-grid">
+      <article class="metric-card">
+        <div class="metric-label">SUPPLY FAN SPEED</div>
+        <div class="metric-value"><span id="fan-speed">—</span><small>%</small></div>
+        <div class="metric-foot"><span>DDC run command</span><b id="fan-command">—</b></div>
+      </article>
+      <article class="metric-card">
+        <div class="metric-label">DUCT STATIC PRESSURE</div>
+        <div class="metric-value"><span id="duct-pressure">—</span><small>Pa</small></div>
+        <div class="metric-foot"><span>Control loop</span><b id="pressure-loop">—</b></div>
+      </article>
+      <article class="metric-card">
+        <div class="metric-label">SUPPLY AIR TEMPERATURE</div>
+        <div class="metric-value"><span id="sat">—</span><small>°C</small></div>
+        <div class="metric-foot"><span>Cooling loop</span><b id="sat-loop">—</b></div>
+      </article>
+      <article class="metric-card">
+        <div class="metric-label">COOLING VALVE POSITION</div>
+        <div class="metric-value"><span id="cooling-position">—</span><small>%</small></div>
+        <div class="metric-foot"><span>DDC command</span><b id="cooling-command">—</b></div>
+      </article>
+    </section>
+
+    <section class="content-grid">
+      <article class="panel schematic-panel">
+        <div class="panel-heading">
+          <div><span class="eyebrow">PROCESS GRAPHIC</span><h2>AHU air path</h2></div>
+          <span class="live-tag"><i></i> LIVE</span>
+        </div>
+        <div class="schematic">
+          <div class="air-label outdoor-label">OUTDOOR AIR</div>
+          <div class="air-label return-label">RETURN AIR</div>
+          <div class="air-path">
+            <div class="duct-segment inlet"></div>
+            <div class="device damper-device">
+              <span class="device-symbol">╱</span><b>OA DAMPER</b>
+              <small id="oa-position">—</small>
+              <em>CMD <span id="oa-command">—</span></em>
+            </div>
+            <div class="device filter-device">
+              <span class="device-symbol">▥</span><b>FILTER</b>
+              <small id="filter-dp">—</small><em>DIFFERENTIAL</em>
+            </div>
+            <div class="device coil-device">
+              <span class="device-symbol">≈</span><b>COOLING COIL</b>
+              <small id="coil-position">—</small><em>VALVE POSITION</em>
+            </div>
+            <div class="device fan-device">
+              <span class="device-symbol">✳</span><b>SUPPLY FAN</b>
+              <small id="fan-proof">—</small><em>SPEED-BASED PROOF</em>
+            </div>
+            <div class="duct-segment outlet"></div>
+          </div>
+          <div class="air-label supply-label">SUPPLY AIR TO VAV SYSTEM</div>
+          <div class="damper-secondary">
+            <span>RETURN AIR DAMPER</span><b id="ra-position">—</b><small>Command <span id="ra-command">—</span></small>
+          </div>
+        </div>
+        <div class="schematic-legend">
+          <span><i class="legend-air"></i> Air path</span>
+          <span><i class="legend-device"></i> Simulated equipment</span>
+          <span>Positions shown are process-model feedback</span>
+        </div>
+      </article>
+
+      <article class="panel status-panel">
+        <div class="panel-heading">
+          <div><span class="eyebrow">CONTROLLER STATUS</span><h2>DDC and alarms</h2></div>
+        </div>
+        <div class="status-row"><span>Fan run command</span><b id="status-run">—</b></div>
+        <div class="status-row"><span>Fan proof</span><b id="status-proof">—</b></div>
+        <div class="status-row"><span>Fan fail-to-start</span><b id="status-fan-alarm">—</b></div>
+        <div class="status-row"><span>Critical sensor fault</span><b id="status-sensor">—</b></div>
+        <div class="status-row"><span>Duct pressure loop</span><b id="status-pressure-loop">—</b></div>
+        <div class="status-row"><span>SAT control loop</span><b id="status-sat-loop">—</b></div>
+        <div class="alarm-banner" id="alarm-banner">
+          <span class="alarm-indicator"></span>
+          <div><strong id="alarm-title">No active alarm</strong><small id="alarm-detail">DDC alarm summary</small></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel points-panel">
+      <div class="panel-heading">
+        <div><span class="eyebrow">POINT MONITOR</span><h2>Commands and feedback</h2></div>
+        <span id="updated" class="updated">Waiting for telemetry</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Point</th><th>Category</th><th>Value</th><th>Unit</th><th>Quality</th></tr></thead>
+          <tbody id="point-table">
+            <tr><td colspan="5" class="empty">Waiting for simulator data…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <span>AHU-101 · Virtual DDC training environment</span>
+      <span>Read-only HMI · No live building equipment</span>
+    </footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
