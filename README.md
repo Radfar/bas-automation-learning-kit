@@ -46,7 +46,7 @@ The first executable exercise is [Milestone 1 — AHU temperature historian](exe
 ## Implementation milestones
 
 - **Milestone 1 — Read-only AHU temperature historian:** implemented and tested. A simulated AHU supply-air temperature is read over Modbus TCP, converted to engineering units in Node-RED, and stored in PostgreSQL for later visualization and analysis.
-- **Milestone 1 expansion — AHU/DDC/SCADA lab:** current implementation focus. The original read-only temperature historian remains the verified baseline. The next work is to implement the expanded virtual AHU/DDC process in stages, then connect the Node.js SCADA and mature historian/visualization. See the [Milestone 1 expansion plan](docs/milestone-1-expansion-plan.md) and the AHU design specifications linked above.
+- **Milestone 1 expansion — AHU/DDC/SCADA lab:** the initial virtual AHU/DDC runtime is implemented and tested. The first read-only Node.js browser SCADA overview is now in the repository and streams live simulator telemetry through a temporary local JSON process bridge. The next integration step is the Modbus TCP server/client path, followed by quality handling, trends, alarms and approved supervisory controls. See the [Milestone 1 expansion plan](docs/milestone-1-expansion-plan.md) and [SCADA implementation notes](scada/README.md).
 - **Milestone 2 — Database-backed canonical equipment model:** postponed until the expanded Milestone 1 is stable. It will introduce an equipment registry, protocol-neutral point definitions, separate protocol mappings, and a link from historical samples to canonical point IDs. Any migration must preserve the existing Milestone 1 history and must not alter the separate `building_irrigation` database.
 
 ## Eight learning phases
@@ -95,6 +95,6 @@ Read [Phase 1 — Common Equipment/Object Model](docs/01-common-object-model/REA
 
 ## Project status
 
-**Current focus: Milestone 1 expansion — finalize the AHU virtual process/DDC design, implement the expanded AHU simulator and Modbus points, then build the Node.js graphical SCADA and mature historian. Milestone 2 is postponed until this expanded lab is stable.**
+**Current focus: Milestone 1 expansion — the AHU process/DDC foundation and first read-only browser SCADA are implemented. Next: Modbus TCP integration, communication quality, trends/alarms and supervisory control. Milestone 2 is postponed until this expanded lab is stable.**
 
 The canonical model and initial HVAC register map are teaching drafts. Register mapping, instrument selections and executable simulator behavior will be validated as the hands-on labs and engineering documents are reviewed and implemented.
