@@ -1,7 +1,12 @@
-"""Tests for the initial AHU DDC sequence foundation."""
+"""Tests for the initial AHU DDC sequence foundation and normal stop."""
 import unittest
 
-from ahu_controller import AHUController, AHUControllerInputs, OperatingMode
+from ahu_controller import (
+    AHUController,
+    AHUControllerConfig,
+    AHUControllerInputs,
+    OperatingMode,
+)
 
 
 class AHUControllerTests(unittest.TestCase):
@@ -68,6 +73,58 @@ class AHUControllerTests(unittest.TestCase):
         for _ in range(9):
             output = controller.step(self.occupied_inputs(), 1.0)
         self.assertTrue(output.fan_fail_to_start_alarm)
+
+    def test_normal_stop_resets_run_loops_and_commands_shutdown_positions(self):
+        config = AHUControllerConfig(
+            outdoor_air_shutdown_position_pct=5.0,
+            return_air_shutdown_position_pct=95.0,
+            cooling_valve_shutdown_position_pct=2.0,
+        )
+        controller = AHUController(config)
+        controller.step(self.occupied_inputs(fan_speed_feedback_pct=30.0), 1.0)
+
+        output = controller.step(
+            self.occupied_inputs(ahu_enable_request=False, fan_speed_feedback_pct=30.0),
+            0.1,
+        )
+
+        self.assertFalse(output.fan_run_command)
+        self.assertEqual(output.fan_speed_command_pct, 0.0)
+        self.assertEqual(output.outdoor_air_damper_command_pct, 5.0)
+        self.assertEqual(output.return_air_damper_command_pct, 95.0)
+        self.assertEqual(output.cooling_valve_command_pct, 2.0)
+        self.assertFalse(output.fan_proven)
+        self.assertFalse(output.duct_pressure_loop_active)
+        self.assertFalse(output.supply_temperature_loop_active)
+
+    def test_unoccupied_mode_executes_normal_stop(self):
+        controller = AHUController()
+        controller.step(self.occupied_inputs(fan_speed_feedback_pct=30.0), 1.0)
+
+        output = controller.step(
+            self.occupied_inputs(
+                operating_mode_request=OperatingMode.UNOCCUPIED,
+                fan_speed_feedback_pct=30.0,
+            ),
+            0.1,
+        )
+
+        self.assertFalse(output.fan_run_command)
+        self.assertEqual(output.fan_speed_command_pct, 0.0)
+        self.assertEqual(output.outdoor_air_damper_command_pct,
+                         controller.config.outdoor_air_shutdown_position_pct)
+        self.assertFalse(output.duct_pressure_loop_active)
+
+    def test_protective_inhibit_uses_configured_shutdown_commands(self):
+        controller = AHUController()
+        output = controller.step(
+            self.occupied_inputs(high_static_trip=True), 0.1
+        )
+        self.assertFalse(output.fan_run_command)
+        self.assertEqual(output.outdoor_air_damper_command_pct,
+                         controller.config.outdoor_air_shutdown_position_pct)
+        self.assertEqual(output.cooling_valve_command_pct,
+                         controller.config.cooling_valve_shutdown_position_pct)
 
 
 if __name__ == "__main__":
