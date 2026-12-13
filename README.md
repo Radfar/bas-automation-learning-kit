@@ -46,8 +46,30 @@ The first executable exercise is [Milestone 1 — AHU temperature historian](exe
 ## Implementation milestones
 
 - **Milestone 1 — Read-only AHU temperature historian:** implemented and tested. A simulated AHU supply-air temperature is read over Modbus TCP, converted to engineering units in Node-RED, and stored in PostgreSQL for later visualization and analysis.
-- **Milestone 1 expansion — AHU/DDC/SCADA lab:** the initial virtual AHU/DDC runtime is implemented and tested. The first read-only Node.js browser SCADA overview is now in the repository and streams live simulator telemetry through a temporary local JSON process bridge. The next integration step is the Modbus TCP server/client path, followed by quality handling, trends, alarms and approved supervisory controls. See the [Milestone 1 expansion plan](docs/milestone-1-expansion-plan.md) and [SCADA implementation notes](scada/README.md).
+- **Milestone 1 expansion — AHU/DDC/SCADA lab:** the initial virtual AHU/DDC runtime, read-only Node.js browser SCADA overview, and Modbus TCP server/client path are implemented. The Modbus adapter exposes AHU supply-air temperature through FC04 input register 0 as an unsigned integer in °F × 10, validates measurement quality and freshness, and rejects unavailable points. Trends, alarms and approved supervisory controls remain future work. See the [Milestone 1 expansion plan](docs/milestone-1-expansion-plan.md) and [SCADA implementation notes](scada/README.md).
 - **Milestone 2 — Database-backed canonical equipment model:** postponed until the expanded Milestone 1 is stable. It will introduce an equipment registry, protocol-neutral point definitions, separate protocol mappings, and a link from historical samples to canonical point IDs. Any migration must preserve the existing Milestone 1 history and must not alter the separate `building_irrigation` database.
+
+### Run the virtual AHU Modbus TCP integration test
+
+The Modbus TCP server and its end-to-end client test are in \`simulations/hvac-virtual-ddc/\`. With the project virtual environment active and \`pyModbusTCP==0.3.0\` installed, run:
+
+\`\`\`powershell
+cd simulations/hvac-virtual-ddc
+python test_modbus_tcp.py
+\`\`\`
+
+The test starts a local server at \`127.0.0.1:5020\`, connects a client using Unit ID 1, and exercises the read-only FC04 mapping:
+
+| Item | Contract |
+|---|---|
+| Function code | FC04 — Read Input Registers |
+| Address / quantity | Offset 0 / 1 register |
+| Data representation | UINT16, Fahrenheit × 10 |
+| Valid measurement | Register is readable |
+| Stale or faulted measurement | Exception 2 — Illegal Data Address |
+| Recovery | A new good sample makes the register readable again |
+
+The Unit ID 1 setting preserves the existing Node-RED client configuration. The current \`pyModbusTCP\` server implementation does not filter requests by Unit ID; the server binds to loopback (\`127.0.0.1\`) for this local learning exercise. The exception-2 response for an unavailable measurement is a deliberate behavior of this simulator, not a universal Modbus convention for sensor quality.
 
 ## Eight learning phases
 
