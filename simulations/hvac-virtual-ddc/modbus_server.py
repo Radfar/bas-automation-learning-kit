@@ -1,9 +1,12 @@
+"""Modbus TCP server and point mapping for the virtual AHU/DDC lab."""
 
-"""Modbus TCP server for the virtual AHU/DDC learning project."""
-from virtual_io import Quality
 from math import isfinite
-from pyModbusTCP.server import DataBank, DataHandler
-from pyModbusTCP.server import EXP_NONE, EXP_DATA_ADDRESS
+
+from pyModbusTCP.server import DataBank, DataHandler, ModbusServer
+from pyModbusTCP.server import EXP_DATA_ADDRESS
+
+from virtual_io import Quality
+
 
 def create_data_bank():
     """Create the Modbus data memory areas."""
@@ -76,16 +79,15 @@ def celsius_to_fahrenheit_x10(value_c):
     return value_f_x10
 
 
-
 def update_supply_air_temperature(data_handler, runtime, max_age_s=1.0, now=None):
     """Update FC04 offset 0 and maintain measurement validity."""
 
     point_name = data_handler.SUPPLY_AIR_TEMPERATURE
 
     sample = runtime.io.read(
-    point_name,
-    max_age_s=max_age_s,
-    now=now,
+        point_name,
+        max_age_s=max_age_s,
+        now=now,
     )
 
     # Reject missing, stale, faulty, or unexpected-unit measurements.
@@ -111,3 +113,35 @@ def update_supply_air_temperature(data_handler, runtime, max_age_s=1.0, now=None
     data_handler.set_point_validity(point_name, updated)
 
     return updated
+
+
+def create_modbus_server(data_handler, host="127.0.0.1", port=5020):
+    """Create a non-blocking Modbus TCP server with the custom handler."""
+
+    return ModbusServer(
+        host=host,
+        port=port,
+        no_block=True,
+        data_hdl=data_handler,
+    )
+
+
+def start_modbus_server(server):
+    """Start the Modbus TCP server, raising a useful error on bind failure."""
+
+    if server.is_run:
+        return
+
+    try:
+        server.start()
+    except ModbusServer.NetworkError as exc:
+        raise RuntimeError(
+            f"Could not start Modbus TCP server on {server.host}:{server.port}"
+        ) from exc
+
+
+def stop_modbus_server(server):
+    """Stop the Modbus TCP server if it is running."""
+
+    if server.is_run:
+        server.stop()
