@@ -82,17 +82,18 @@ The test starts a local server at `127.0.0.1:5020`, connects a client using Unit
 
 The Unit ID 1 setting preserves the existing Node-RED client configuration. The current `pyModbusTCP` server implementation does not filter requests by Unit ID; the integrated runner binds to loopback (`127.0.0.1`) by default for this local learning exercise. The exception-2 response for an unavailable measurement is a deliberate behavior of this simulator, not a universal Modbus convention for sensor quality.
 
-### Stage 6 — Node.js Modbus TCP SCADA acquisition
-
-The Node.js browser SCADA backend now acts as a Modbus TCP client. It polls AHU-101 supply-air temperature using FC04, Unit ID 1, offset 0, quantity 1, converts the UINT16 °F × 10 value to °F, and streams the acquired data to the browser through Server-Sent Events. The temporary JSON child-process bridge has been removed from the Node.js SCADA runtime.
-
-The HMI displays Modbus connection state, last successful acquisition, point quality and the raw register value. The current Modbus map exposes only supply-air temperature; other AHU points are explicitly marked NOT MAPPED rather than being represented by unverified values. The Node.js client has a permanent mock-server regression test at scada/test_modbus_tcp_client.js. Local execution and acceptance testing remain required. See scada/README.md for the two-terminal run procedure.
-
 ### Stage 5 — integrated AHU/Modbus/historian verification
 
 Stage 5 verification is complete for the single mapped supply-air-temperature point. The integrated runner was observed operating continuously while Node-RED polled the Modbus TCP server and inserted samples into the existing PostgreSQL historian. A synchronized check confirmed that the Python runtime temperature and historian value agreed (approximately 57.0 °F / 13.9 °C). The raw Modbus value uses the documented °F × 10 representation (for example, 570 represents 57.0 °F).
 
 The permanent `test_modbus_tcp.py` regression test also passed its end-to-end checks for a valid measurement, sensor-fault rejection, sensor recovery, stale-measurement rejection, and stale-data recovery. This verifies the current temperature data path; it does not yet represent a complete multi-point AHU or VAV integration. No database migration or destructive database operation is required for this stage.
+
+
+### Stage 6 — Node.js Modbus TCP SCADA acquisition
+
+The Node.js browser SCADA backend now acts as a Modbus TCP client. It polls AHU-101 supply-air temperature using FC04, Unit ID 1, offset 0, quantity 1, converts the UINT16 °F × 10 value to °F, and streams the acquired data to the browser through Server-Sent Events. The temporary JSON child-process bridge has been removed from the Node.js SCADA runtime.
+
+The HMI displays Modbus connection state, last successful acquisition, point quality and the raw register value. The current Modbus map exposes only supply-air temperature; other AHU points are explicitly marked NOT MAPPED rather than being represented by unverified values. The Node.js client has a permanent mock-server regression test at scada/test_modbus_tcp_client.js. Local execution and acceptance testing remain required. See scada/README.md for the two-terminal run procedure.
 
 ## Eight learning phases
 
