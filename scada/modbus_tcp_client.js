@@ -173,9 +173,13 @@ class ModbusTcpClient extends EventEmitter {
     this.pendingRequest = null;
 
     if (functionCode === 0x84) {
-      pending.reject(new Error(
-        "Modbus exception response: FC04 exception code " + frame.readUInt8(8)
-      ));
+      if (frame.length !== 9) {
+        pending.reject(new Error("Malformed Modbus exception response"));
+      } else {
+        pending.reject(new Error(
+          "Modbus exception response: FC04 exception code " + frame.readUInt8(8)
+        ));
+      }
       return;
     }
     if (functionCode !== 0x04) {
@@ -183,6 +187,10 @@ class ModbusTcpClient extends EventEmitter {
       return;
     }
 
+    if (frame.length < 9) {
+      pending.reject(new Error("Malformed FC04 response"));
+      return;
+    }
     const byteCount = frame.readUInt8(8);
     if (byteCount !== pending.quantity * 2 || frame.length !== 9 + byteCount) {
       pending.reject(new Error("Invalid FC04 response byte count"));
