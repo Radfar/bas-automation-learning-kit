@@ -51,8 +51,9 @@ function renderPoints(data) {
     const qualityClass = quality === "GOOD" ? "good"
       : quality === "STALE" ? "warn"
         : quality === "BAD" ? "bad" : "neutral";
+    const raw = item.raw_register === undefined ? "—" : item.raw_register;
     return "<tr><td>" + key + "</td><td>" + category + "</td><td>" +
-      display + "</td><td>" + (item.unit || defaultUnit) +
+      display + "</td><td>" + raw + "</td><td>" + (item.unit || defaultUnit) +
       "</td><td class=\"quality " + qualityClass + "\">" + quality + "</td></tr>";
   }).join("");
 }
@@ -102,8 +103,10 @@ function render(data) {
       : "Alarm status is not available from the current Modbus map";
 
   renderPoints(data);
-  byId("updated").textContent =
-    "Last message: " + new Date(data.timestamp).toLocaleTimeString();
+  byId("updated").textContent = data.communication?.last_successful_read
+    ? "Last successful Modbus read: " +
+      new Date(data.communication.last_successful_read).toLocaleTimeString()
+    : "No successful Modbus read yet";
 }
 function connection(state, detail = "") {
   const el = byId("connection");
