@@ -105,3 +105,8 @@ footer { display: flex; justify-content: space-between; color: #6f8097; font-siz
   .air-path { margin-top: 45px; }
   footer { flex-direction: column; gap: 5px; }
 }
+
+
+.neutral { color: var(--muted) !important; }
+.alarm-banner.unavailable { background: #1b2838; border-color: #3a4b60; }
+.alarm-banner.unavailable .alarm-indicator { background: var(--muted); }
