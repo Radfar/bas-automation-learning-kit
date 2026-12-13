@@ -96,7 +96,10 @@ function updateSnapshotFromRegister(registerValue) {
 }
 
 function markReadFailure(error) {
-  connectionState = "DISCONNECTED";
+  const transportConnected = Boolean(
+    modbus.connected && modbus.socket && !modbus.socket.destroyed
+  );
+  connectionState = transportConnected ? "CONNECTED" : "DISCONNECTED";
   lastError = error.message || String(error);
   if (!latestSnapshot) latestSnapshot = createSnapshot();
 
