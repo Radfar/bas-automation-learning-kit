@@ -53,15 +53,17 @@ class ModbusTcpClient extends EventEmitter {
       socket.on("data", (chunk) => this.handleData(chunk));
       socket.on("error", (error) => {
         fail(error);
-        this.handleDisconnect(error);
+        this.handleDisconnect(error, socket);
       });
-      socket.on("close", () => this.handleDisconnect(new Error("Modbus TCP connection closed")));
+      socket.on("close", () =>
+        this.handleDisconnect(new Error("Modbus TCP connection closed"), socket));
     });
 
     return this.connectPromise;
   }
 
-  handleDisconnect(error) {
+  handleDisconnect(error, sourceSocket = null) {
+    if (sourceSocket && this.socket !== sourceSocket) return;
     const wasConnected = this.connected;
     this.connected = false;
     this.socket = null;
