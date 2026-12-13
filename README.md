@@ -51,14 +51,14 @@ The first executable exercise is [Milestone 1 — AHU temperature historian](exe
 
 ### Run the virtual AHU Modbus TCP integration test
 
-The Modbus TCP server and its end-to-end client test are in \`simulations/hvac-virtual-ddc/\`. With the project virtual environment active and \`pyModbusTCP==0.3.0\` installed, run:
+The Modbus TCP server and its end-to-end client test are in `simulations/hvac-virtual-ddc/`. With the project virtual environment active and `pyModbusTCP==0.3.0` installed, run:
 
-\`\`\`powershell
+```powershell
 cd simulations/hvac-virtual-ddc
 python test_modbus_tcp.py
-\`\`\`
+```
 
-The test starts a local server at \`127.0.0.1:5020\`, connects a client using Unit ID 1, and exercises the read-only FC04 mapping:
+The test starts a local server at `127.0.0.1:5020`, connects a client using Unit ID 1, and exercises the read-only FC04 mapping:
 
 | Item | Contract |
 |---|---|
@@ -69,7 +69,7 @@ The test starts a local server at \`127.0.0.1:5020\`, connects a client using Un
 | Stale or faulted measurement | Exception 2 — Illegal Data Address |
 | Recovery | A new good sample makes the register readable again |
 
-The Unit ID 1 setting preserves the existing Node-RED client configuration. The current \`pyModbusTCP\` server implementation does not filter requests by Unit ID; the server binds to loopback (\`127.0.0.1\`) for this local learning exercise. The exception-2 response for an unavailable measurement is a deliberate behavior of this simulator, not a universal Modbus convention for sensor quality.
+The Unit ID 1 setting preserves the existing Node-RED client configuration. The current `pyModbusTCP` server implementation does not filter requests by Unit ID; the server binds to loopback (`127.0.0.1`) for this local learning exercise. The exception-2 response for an unavailable measurement is a deliberate behavior of this simulator, not a universal Modbus convention for sensor quality.
 
 ## Eight learning phases
 
@@ -117,6 +117,6 @@ Read [Phase 1 — Common Equipment/Object Model](docs/01-common-object-model/REA
 
 ## Project status
 
-**Current focus: Milestone 1 expansion — the AHU process/DDC foundation and first read-only browser SCADA are implemented. Next: Modbus TCP integration, communication quality, trends/alarms and supervisory control. Milestone 2 is postponed until this expanded lab is stable.**
+**Current focus: Milestone 1 expansion — the AHU process/DDC foundation, read-only browser SCADA, and local Modbus TCP server/client integration with measurement-quality handling are implemented. Next: trends, alarms and approved supervisory control. Milestone 2 is postponed until this expanded lab is stable.**
 
 The canonical model and initial HVAC register map are teaching drafts. Register mapping, instrument selections and executable simulator behavior will be validated as the hands-on labs and engineering documents are reviewed and implemented.
