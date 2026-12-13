@@ -59,7 +59,8 @@ function renderPoints(data) {
 }
 function render(data) {
   byId("mode").textContent = data.mode || "NOT MAPPED";
-  byId("blocking").textContent = data.blocking_reason ||
+  byId("blocking").textContent = data.communication?.error ||
+    data.blocking_reason ||
     "The current Modbus register map exposes supply-air temperature only.";
   byId("fan-speed").textContent = number(point(data, "fan_speed_feedback"));
   byId("fan-command").textContent = stateText(point(data, "fan_run_command"));
