@@ -77,17 +77,17 @@ class ModbusTcpClient extends EventEmitter {
   }
 
   readInputRegisters(address, quantity = 1) {
-    if (!this.connected || !this.socket || this.socket.destroyed) {
-      return Promise.reject(new Error("Modbus TCP client is not connected"));
-    }
-    if (this.pendingRequest) {
-      return Promise.reject(new Error("A Modbus request is already in progress"));
-    }
     if (!Number.isInteger(address) || address < 0 || address > 65535) {
       return Promise.reject(new RangeError("Register address must be 0..65535"));
     }
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 125) {
       return Promise.reject(new RangeError("Register quantity must be 1..125"));
+    }
+    if (!this.connected || !this.socket || this.socket.destroyed) {
+      return Promise.reject(new Error("Modbus TCP client is not connected"));
+    }
+    if (this.pendingRequest) {
+      return Promise.reject(new Error("A Modbus request is already in progress"));
     }
 
     const transactionId = this.nextTransactionId;
