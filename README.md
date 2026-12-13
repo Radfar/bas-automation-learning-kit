@@ -88,6 +88,13 @@ Stage 5 verification is complete for the single mapped supply-air-temperature po
 
 The permanent `test_modbus_tcp.py` regression test also passed its end-to-end checks for a valid measurement, sensor-fault rejection, sensor recovery, stale-measurement rejection, and stale-data recovery. This verifies the current temperature data path; it does not yet represent a complete multi-point AHU or VAV integration. No database migration or destructive database operation is required for this stage.
 
+
+### Stage 6 — Node.js Modbus TCP SCADA acquisition
+
+The Node.js browser SCADA backend now acts as a Modbus TCP client. It polls AHU-101 supply-air temperature using FC04, Unit ID 1, offset 0, quantity 1, converts the UINT16 °F × 10 value to °F, and streams the acquired data to the browser through Server-Sent Events. The temporary JSON child-process bridge has been removed from the Node.js SCADA runtime.
+
+The HMI displays Modbus connection state, last successful acquisition, point quality and the raw register value. The current Modbus map exposes only supply-air temperature; other AHU points are explicitly marked NOT MAPPED rather than being represented by unverified values. The Node.js client has a permanent mock-server regression test at scada/test_modbus_tcp_client.js. Local execution and acceptance testing remain required. See scada/README.md for the two-terminal run procedure.
+
 ## Eight learning phases
 
 1. **Common Equipment/Object Model** — equipment definitions, point semantics, units, relationships, and a machine-readable model.
@@ -134,6 +141,6 @@ Read [Phase 1 — Common Equipment/Object Model](docs/01-common-object-model/REA
 
 ## Project status
 
-**Stage 5 complete — the integrated virtual AHU/DDC runtime, read-only Modbus TCP temperature point, regression checks for fault/stale handling and recovery, and live Node-RED → PostgreSQL historian path have been verified. The current implementation is a single-point integration; multi-point AHU/VAV data, trends, alarms and approved supervisory control remain future work. Milestone 2 remains postponed until the expanded lab design is ready.**
+**Stage 6 implementation ready for local acceptance — the virtual AHU/DDC runtime, read-only Modbus TCP temperature point, Node.js Modbus TCP SCADA acquisition path, and independent Node-RED → PostgreSQL historian path are implemented. The current Node.js SCADA integration exposes one verified point; local Node.js client and browser acceptance testing remains to be completed. Multi-point AHU/VAV data, trends, alarms and approved supervisory control remain future work.**
 
 The canonical model and initial HVAC register map are teaching drafts. Register mapping, instrument selections and executable simulator behavior will be validated as the hands-on labs and engineering documents are reviewed and implemented.
