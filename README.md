@@ -41,7 +41,7 @@ The [Canadian Commercial HVAC Engineering Design package](docs/08-hvac-engineeri
 
 The [laptop-only HVAC lab](exercises/hvac-laptop-lab.md) is designed around a virtual DDC controller, Modbus TCP server, Node.js Web HMI/SCADA and simulated process I/O. Students can program, operate, trend and troubleshoot the system without physical HVAC hardware. The current design specifications are the [AHU virtual system design](docs/08-hvac-engineering-design/AHU-101-virtual-system-design.md), [AHU DDC control sequence](docs/08-hvac-engineering-design/AHU-101-DDC-control-sequence.md), and [AHU/VAV Modbus TCP register map](docs/02-modbus-tcp/hvac-ahuvav-register-map.md).
 
-The first executable exercise is [Milestone 1 — AHU temperature historian](exercises/milestone-1-ahu-temperature-pipeline.md): Python Modbus TCP simulator → Node-RED → PostgreSQL → Grafana.
+The first executable exercise is [Milestone 1 — AHU temperature historian](exercises/milestone-1-ahu-temperature-pipeline.md): Python Modbus TCP simulator → Node-RED → PostgreSQL → Grafana. The integrated AHU/DDC and Modbus TCP lab can now be started with one command; see the run instructions below.
 
 ## Implementation milestones
 
@@ -49,9 +49,20 @@ The first executable exercise is [Milestone 1 — AHU temperature historian](exe
 - **Milestone 1 expansion — AHU/DDC/SCADA lab:** the initial virtual AHU/DDC runtime, read-only Node.js browser SCADA overview, and Modbus TCP server/client path are implemented. The Modbus adapter exposes AHU supply-air temperature through FC04 input register 0 as an unsigned integer in °F × 10, validates measurement quality and freshness, and rejects unavailable points. Trends, alarms and approved supervisory controls remain future work. See the [Milestone 1 expansion plan](docs/milestone-1-expansion-plan.md) and [SCADA implementation notes](scada/README.md).
 - **Milestone 2 — Database-backed canonical equipment model:** postponed until the expanded Milestone 1 is stable. It will introduce an equipment registry, protocol-neutral point definitions, separate protocol mappings, and a link from historical samples to canonical point IDs. Any migration must preserve the existing Milestone 1 history and must not alter the separate `building_irrigation` database.
 
+### Run the integrated virtual AHU/DDC and Modbus TCP lab
+
+The integrated runner, server and end-to-end client test are in `simulations/hvac-virtual-ddc/`. With the project virtual environment active and `pyModbusTCP==0.3.0` installed, start the continuously running AHU/DDC simulation and Modbus TCP server with:
+
+```powershell
+cd simulations/hvac-virtual-ddc
+python run_modbus_lab.py
+```
+
+The runner updates the AHU process/DDC every 100 ms by default and refreshes the Modbus point from the latest supply-air temperature. It listens on `127.0.0.1:5020`, accepts the validated read-only mapping, and stops cleanly with `Ctrl+C`. The default maximum accepted measurement age is 1 second. Optional settings include `--cycle`, `--max-age`, `--duration`, `--host` and `--port`; use `python run_modbus_lab.py --help` to see their values. Binding to an address other than loopback should be done only on a trusted, appropriately firewalled lab network.
+
 ### Run the virtual AHU Modbus TCP integration test
 
-The Modbus TCP server and its end-to-end client test are in `simulations/hvac-virtual-ddc/`. With the project virtual environment active and `pyModbusTCP==0.3.0` installed, run:
+Stop the integrated runner before executing the test, because both use port 5020 by default. With the project virtual environment active and `pyModbusTCP==0.3.0` installed, run:
 
 ```powershell
 cd simulations/hvac-virtual-ddc
@@ -69,7 +80,7 @@ The test starts a local server at `127.0.0.1:5020`, connects a client using Unit
 | Stale or faulted measurement | Exception 2 — Illegal Data Address |
 | Recovery | A new good sample makes the register readable again |
 
-The Unit ID 1 setting preserves the existing Node-RED client configuration. The current `pyModbusTCP` server implementation does not filter requests by Unit ID; the server binds to loopback (`127.0.0.1`) for this local learning exercise. The exception-2 response for an unavailable measurement is a deliberate behavior of this simulator, not a universal Modbus convention for sensor quality.
+The Unit ID 1 setting preserves the existing Node-RED client configuration. The current `pyModbusTCP` server implementation does not filter requests by Unit ID; the integrated runner binds to loopback (`127.0.0.1`) by default for this local learning exercise. The exception-2 response for an unavailable measurement is a deliberate behavior of this simulator, not a universal Modbus convention for sensor quality.
 
 ## Eight learning phases
 
