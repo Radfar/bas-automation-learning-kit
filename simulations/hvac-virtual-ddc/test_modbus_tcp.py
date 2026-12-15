@@ -128,7 +128,20 @@ def main():
         )
         print("PASS | Quality block | SAT quality = SENSOR_FAULT (3)")
 
-        # 5. Clearing the fault and publishing a new sample restores access.
+        # 5. OUT_OF_RANGE is a distinct quality state and is not reported GOOD.
+        runtime.io.clear_fault(point_name)
+        runtime.io.inject_fault(point_name, Quality.OUT_OF_RANGE)
+        if update_ahu_registers(handler, runtime):
+            raise AssertionError("OUT_OF_RANGE SAT measurement was accepted")
+        full_map = read_complete_map(client)
+        if full_map is None or full_map[QUALITY_OFFSET] != 4:
+            raise AssertionError(f"Expected SAT OUT_OF_RANGE quality 4; got {full_map}")
+        expect_modbus_exception(
+            client, ILLEGAL_DATA_ADDRESS, "Legacy SAT read rejects out-of-range measurement"
+        )
+        print("PASS | Quality block | SAT quality = OUT_OF_RANGE (4)")
+
+        # 6. Clearing the fault and publishing a new sample restores access.
         runtime.io.clear_fault(point_name)
         runtime.step(0.1)
         if not update_supply_air_temperature(handler, runtime):
