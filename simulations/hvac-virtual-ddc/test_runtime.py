@@ -15,6 +15,24 @@ class RuntimeTests(unittest.TestCase):
         self.assertIsNotNone(runtime.io.read("AHU.supply_air_temperature"))
         self.assertEqual(runtime.io.read("AHU.supply_air_temperature").unit, "degC")
 
+        expected_points = {
+            "AHU.fan_speed_feedback": "%",
+            "AHU.outdoor_air_damper_position": "%",
+            "AHU.return_air_damper_position": "%",
+            "AHU.cooling_valve_position": "%",
+            "AHU.supply_airflow": "m3/s",
+            "AHU.outdoor_airflow": "m3/s",
+            "AHU.duct_static_pressure": "Pa",
+            "AHU.filter_differential_pressure": "Pa",
+            "AHU.mixed_air_temperature": "degC",
+            "AHU.supply_air_temperature": "degC",
+        }
+        for point_name, expected_unit in expected_points.items():
+            with self.subTest(point=point_name):
+                sample = runtime.io.read(point_name)
+                self.assertIsNotNone(sample)
+                self.assertEqual(sample.unit, expected_unit)
+
     def test_runtime_normal_stop_commands_fan_off_and_process_decelerates(self):
         runtime = AHULabRuntime()
         for _ in range(100):
