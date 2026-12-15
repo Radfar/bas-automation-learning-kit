@@ -22,11 +22,11 @@
       <div>
         <div class="eyebrow">HVAC SYSTEM / AIR HANDLING</div>
         <h1>Air Handling Unit</h1>
-        <p>Live process data acquired by the Node.js SCADA backend over Modbus TCP</p>
+        <p>24 AHU points acquired by the Node.js SCADA backend over Modbus TCP</p>
       </div>
       <div class="mode-panel">
         <span class="eyebrow">DDC OPERATING MODE</span>
-        <strong id="mode">NOT MAPPED</strong>
+        <strong id="mode">UNKNOWN</strong>
         <small id="blocking">Waiting for Modbus data</small>
       </div>
     </section>
@@ -39,12 +39,12 @@
       <article class="metric-card">
         <div class="metric-label">DUCT STATIC PRESSURE</div>
         <div class="metric-value"><span id="duct-pressure">—</span><small>Pa</small></div>
-        <div class="metric-foot"><span>Control loop</span><b id="pressure-loop">NOT MAPPED</b></div>
+        <div class="metric-foot"><span>Control loop</span><b id="pressure-loop">—</b></div>
       </article>
       <article class="metric-card">
         <div class="metric-label">SUPPLY AIR TEMPERATURE</div>
         <div class="metric-value"><span id="sat">—</span><small>°F</small></div>
-        <div class="metric-foot"><span>Modbus FC04 / register 0</span><b id="sat-loop">READ ONLY</b></div>
+        <div class="metric-foot"><span>FC04 / offset 0</span><b id="sat-loop">—</b></div>
       </article>
       <article class="metric-card">
         <div class="metric-label">COOLING VALVE POSITION</div>
@@ -77,7 +77,7 @@
             </div>
             <div class="device fan-device">
               <span class="device-symbol">✳</span><b>SUPPLY FAN</b>
-              <small id="fan-proof">NOT MAPPED</small><em>STATUS NOT MAPPED</em>
+              <small id="fan-proof">NOT AVAILABLE</small><em>FAN PROOF</em>
             </div>
             <div class="duct-segment outlet"></div>
           </div>
@@ -89,7 +89,7 @@
         <div class="schematic-legend">
           <span><i class="legend-air"></i> Air path</span>
           <span><i class="legend-device"></i> Virtual equipment</span>
-          <span>Unmapped points are intentionally shown as unavailable</span>
+          <span>Values retain their point-level quality status</span>
         </div>
       </article>
       <article class="panel status-panel">
@@ -99,24 +99,27 @@
         <div class="status-row"><span>Fan run command</span><b id="status-run">—</b></div>
         <div class="status-row"><span>Fan proof</span><b id="status-proof">—</b></div>
         <div class="status-row"><span>Fan fail-to-start</span><b id="status-fan-alarm">—</b></div>
+        <div class="status-row"><span>Fan failure latched</span><b id="status-fan-latched">—</b></div>
         <div class="status-row"><span>Critical sensor fault</span><b id="status-sensor">—</b></div>
-        <div class="status-row"><span>Duct pressure loop</span><b id="status-pressure-loop">NOT MAPPED</b></div>
-        <div class="status-row"><span>SAT control loop</span><b id="status-sat-loop">NOT MAPPED</b></div>
+        <div class="status-row"><span>Duct pressure loop</span><b id="status-pressure-loop">—</b></div>
+        <div class="status-row"><span>Supply temperature loop</span><b id="status-sat-loop">—</b></div>
+        <div class="status-row"><span>Alarm reset accepted</span><b id="status-reset-accepted">—</b></div>
+        <div class="status-row"><span>Alarm reset rejected</span><b id="status-reset-rejected">—</b></div>
         <div class="alarm-banner unavailable" id="alarm-banner">
           <span class="alarm-indicator"></span>
-          <div><strong id="alarm-title">Alarm points not mapped</strong><small id="alarm-detail">Alarm status is not available from the current Modbus map</small></div>
+          <div><strong id="alarm-title">Alarm status unavailable</strong><small id="alarm-detail">Waiting for acquired alarm points</small></div>
         </div>
       </article>
     </section>
     <section class="panel points-panel">
       <div class="panel-heading">
-        <div><span class="eyebrow">POINT MONITOR</span><h2>Modbus acquisition and point availability</h2></div>
+        <div><span class="eyebrow">POINT MONITOR</span><h2>AHU Modbus acquisition — 24 points</h2></div>
         <span id="updated" class="updated">Waiting for telemetry</span>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Point</th><th>Category</th><th>Value</th><th>Raw</th><th>Unit</th><th>Quality</th></tr></thead>
-          <tbody id="point-table"><tr><td colspan="6" class="empty">Waiting for Modbus data…</td></tr></tbody>
+          <thead><tr><th>Point</th><th>Category</th><th>Value</th><th>Raw</th><th>Unit</th><th>Quality</th><th>Data register</th></tr></thead>
+          <tbody id="point-table"><tr><td colspan="7" class="empty">Waiting for Modbus data…</td></tr></tbody>
         </table>
       </div>
     </section>
