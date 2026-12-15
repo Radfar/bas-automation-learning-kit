@@ -69,15 +69,34 @@ cd simulations/hvac-virtual-ddc
 python test_modbus_tcp.py
 ```
 
-The test checks the legacy SAT read, all 48 registers, signed mixed-air temperature encoding, point-quality reporting, sensor-fault rejection, stale-data rejection and recovery. The legacy Node-RED client continues to read FC04 offset 0, quantity 1 as UINT16 °F x 10.
+The test starts a local server at `127.0.0.1:5020`, connects a client using Unit ID 1, and exercises the read-only FC04 mapping:
+
+| Item | Contract |
+|---|---|
+| Legacy function/address | FC04, offset 0, quantity 1 |
+| Legacy representation | UINT16, Fahrenheit × 10 |
+| Expanded function/address | FC04, offset 0, quantity 48 |
+| Data block | Offsets 0-23: 24 process/controller values |
+| Quality block | Offsets 24-47: quality for data offsets 0-23 |
+| Quality encoding | 0 GOOD, 1 STALE, 2 COMMUNICATION_LOST, 3 SENSOR_FAULT, 4 OUT_OF_RANGE, 5 DISABLED |
+| Reserved quality | 255 NOT_MAPPED |
+| Invalid legacy SAT | Exception 2 — Illegal Data Address |
+| Full-block invalid SAT | Raw value and its non-GOOD quality remain readable |
+| Recovery | A new good sample restores GOOD quality and legacy readability |
+
+The Unit ID 1 setting preserves the existing Node-RED client configuration. The existing Node-RED flow continues to read only FC04 offset 0, quantity 1, so its address, scaling and historian unit remain unchanged. The full 48-register request is intended for the expanded Node.js client in the next milestone. The exception-2 response for an unavailable legacy measurement is a deliberate behavior of this simulator, not a universal Modbus convention for sensor quality.
 
 ### Stage 5 — integrated AHU/Modbus/historian verification
 
-Stage 5 verification is complete for the single mapped supply-air-temperature point. The integrated runner was observed operating continuously while Node-RED polled the Modbus TCP server and inserted samples into the existing PostgreSQL historian. A synchronized check confirmed that the Python runtime temperature and historian value agreed. The existing historian data remains unchanged by the expanded register-map work.
+Stage 5 verification is complete for the original single mapped supply-air-temperature point. The integrated runner was observed operating continuously while Node-RED polled the Modbus TCP server and inserted samples into the existing PostgreSQL historian. A synchronized check confirmed that the Python runtime temperature and historian value agreed (approximately 57.0 °F / 13.9 °C). The raw Modbus value uses the documented °F × 10 representation (for example, 570 represents 57.0 °F).
+
+The permanent `test_modbus_tcp.py` regression test previously passed its end-to-end checks for a valid measurement, sensor-fault rejection, sensor recovery, stale-measurement rejection, and stale-data recovery. The expanded test now adds the 48-register block, signed mixed-air temperature and quality-code checks. The expanded Python implementation is awaiting local acceptance. No database migration or destructive database operation is required for this stage.
 
 ### Stage 6 — Node.js Modbus TCP SCADA acquisition
 
-The Node.js browser SCADA backend currently acts as a Modbus TCP client for AHU-101 supply-air temperature using FC04, Unit ID 1, offset 0, quantity 1. It converts the UINT16 °F x 10 value to °F and streams acquired data to the browser through Server-Sent Events. The HMI currently displays the single mapped temperature and marks other AHU points NOT MAPPED. Expanding Node.js acquisition to consume the new 48-register block is the next separate integration milestone. See `scada/README.md`.
+The Node.js browser SCADA backend acts as a Modbus TCP client for AHU-101 supply-air temperature using FC04, Unit ID 1, offset 0, quantity 1. It converts the UINT16 °F × 10 value to °F and streams acquired data to the browser through Server-Sent Events. The temporary JSON child-process bridge has been removed from the Node.js SCADA runtime.
+
+The HMI displays Modbus connection state, last successful acquisition, point quality and the raw register value. The Python Modbus server is being expanded to 48 registers in this milestone; the Node.js backend still reads only the original SAT point. The Node.js client has a permanent mock-server regression test at `scada/test_modbus_tcp_client.js`. Expanding Node.js acquisition and the browser HMI to consume the full register block is the next milestone. See `scada/README.md` for the two-terminal run procedure.
 
 ## Eight learning phases
 
