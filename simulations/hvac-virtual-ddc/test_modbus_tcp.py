@@ -180,7 +180,7 @@ def main():
         )
         print("PASS | Quality block | SAT quality = STALE (1)")
 
-        # 7. A new fresh cycle restores GOOD quality and legacy readability.
+        # 8. A new fresh cycle restores GOOD quality and legacy readability.
         runtime.step(0.1)
         if not update_ahu_registers(handler, runtime):
             raise AssertionError("AHU register map did not recover from stale state")
