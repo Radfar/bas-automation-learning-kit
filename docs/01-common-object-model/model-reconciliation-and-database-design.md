@@ -1,0 +1,160 @@
+# Canonical Model Reconciliation and Database Design
+
+## Purpose
+
+This document records the reconciliation work required before the seven equipment templates become the source for database seed data and protocol mappings. It is a design review, not an executable database migration.
+
+The canonical equipment templates remain the semantic source of truth. The database must preserve their meaning rather than introduce a second, slightly different vocabulary.
+
+## 1. Canonical model contract
+
+Each equipment point must retain these attributes:
+
+| Attribute | Purpose |
+|---|---|
+| `name` | Stable point identifier within an equipment instance |
+| `category` | Engineering role: command, mode, setpoint, controller_output, status, measurement or alarm |
+| `data_type` | Protocol-neutral semantic type: boolean, real, enum, string, timestamp, or an explicitly required integer type |
+| `unit` | Engineering unit, or null for unitless points |
+| `direction` | External supervisory-client direction: read, write or read_write |
+| `access_scope` | Ownership: supervisory, controller_internal or local_input |
+| `command_behavior` | maintained, momentary or not_applicable; modulating numeric outputs are represented as real values and are not pulses |
+| `required` | Required in the base teaching model or optional/variant-dependent |
+| `range` / `values` | Engineering limits or allowed enumeration values, where defined |
+| `description` | Precise engineering meaning |
+| `variant` | Optional equipment-variant context when a point is not part of the base model |
+
+The database must not collapse point category, ownership, access direction and command behavior into one field. They answer different engineering questions.
+
+## 2. Database schema requirements
+
+The proposed Milestone 2 schema should support the canonical contract directly.
+
+### Equipment registry
+
+The equipment registry should store the instance ID, model/type, display name, description, location and active state. Equipment type should cover the seven initial templates: PUMP, VFD, VALVE, TANK, AHU, VAV and ENERGY_METER.
+
+### Point definition
+
+The point-definition table should include, at minimum:
+
+- equipment instance foreign key;
+- stable point name and display name;
+- category, including MODE and CONTROLLER_OUTPUT in addition to the other canonical categories;
+- canonical semantic data type;
+- engineering unit;
+- external direction;
+- access scope;
+- command behavior;
+- optional minimum and maximum engineering range;
+- allowed enum values (JSONB or a normalized child table);
+- required/optional flag;
+- variant identifier or equivalent applicability metadata;
+- description and active/version metadata.
+
+Do not store Modbus register encoding in the canonical point definition. For example, a canonical `real` temperature can be represented by a UINT16 scaled register, a signed integer, a BACnet REAL property or an OPC UA Float depending on the target device and protocol mapping.
+
+### Protocol mapping
+
+Protocol mapping must be a separate one-to-many relationship from a canonical point. It should carry:
+
+- protocol and endpoint/device identity;
+- address type and address;
+- function code, unit ID, object type/instance/property, NodeId, topic or equivalent protocol-specific address details;
+- wire data type, byte/word order, scaling, offset, bit position and other encoding details in structured properties;
+- active state and mapping description.
+
+A point may have multiple mappings for different endpoints or protocols. A mapping must not change the canonical point's meaning or unit.
+
+### Historian link
+
+The historian may link samples to the canonical point using `point_id`. The migration must preserve every existing history row and must not rewrite, delete or truncate history.
+
+Before adding a foreign key or backfilling `point_id`, inspect the actual `point_history` table definition and sample rows. Confirm the real equipment and point identifier columns, timestamp column, value representation and existing indexes. A backfill based on guessed column names or non-identical point names is not acceptable.
+
+## 3. Reconciliation findings in the current repository
+
+The current YAML templates and the existing Milestone 2 SQL seed are not yet aligned. Examples:
+
+| Equipment | Canonical YAML point | Existing SQL seed point | Required action |
+|---|---|---|---|
+| Pump | `run_enable_request` | `run_command` | Use canonical name; preserve maintained-command semantics |
+| Pump | `mode` (category `mode`) | Not represented as a mode point | Add mode category and enum values |
+| Pump | `controller_run_output` | Not represented | Preserve controller ownership and output semantics |
+| VFD | `run_enable_command` | `run_command` | Align name and document direct-fieldbus-control variant |
+| VFD | `frequency_feedback` | `output_frequency` | Use canonical name or explicitly version/alias it; do not silently duplicate |
+| Valve | `position_setpoint`, `position_feedback` | A mixture of `position_*`, `open_command`, `closed_feedback` | Model modulating and two-position variants separately |
+| Tank | `low_level_setpoint`, `high_level_setpoint` | `level_setpoint` | Align with two distinct thresholds in the YAML model |
+| AHU | `ahu_enable_request` | `supply_fan_run_command` | Preserve supervisory enable separately from local fan output |
+| AHU | `supply_fan_run_output` | Not represented with the same name/ownership | Preserve controller-output point |
+| VAV | `airflow_setpoint` (controller_internal, read) | `airflow_setpoint` (seeded as supervisory read/write) | Correct ownership and direction; do not make the local loop target a BAS write |
+| VAV | `damper_output_command` (controller_output) | `damper_position_setpoint` (supervisory setpoint) | Keep controller output distinct from supervisory setpoint and feedback |
+
+This table is a reconciliation checklist, not a request to add every listed item to every real installation. Optional and variant-dependent points must remain optional.
+
+## 4. Equipment-specific design rules
+
+### Pump and VFD
+
+The normal process-control architecture has the supervisory layer issue a maintained pump run request. Local controller logic evaluates mode, permissives and faults, then generates the maintained controller output to the VFD or starter. The VFD's own run command and frequency setpoint belong to a separate direct-fieldbus-control exercise. Do not activate competing command sources.
+
+The VFD's frequency feedback and normalized speed feedback are distinct measurements. Keep them separate.
+
+### Valve
+
+The base template is a modulating valve with position setpoint and position feedback. The two-position variant may expose open/close requests and limit-switch status. Do not seed both variants as if every valve has all points.
+
+### Tank
+
+The base template has separate low- and high-level thresholds and associated status/alarm points. A single generic level setpoint is not equivalent to those two thresholds.
+
+### AHU
+
+The BAS enable request, local DDC fan run output, fan running feedback and fan fault are separate semantic points. The DDC owns the fan sequence and duct static-pressure loop. A supervisory enable is not the same as a direct fan start command.
+
+### VAV
+
+The local DDC calculates the active airflow setpoint from the zone sequence. A separate local airflow loop modulates the damper output to achieve it. The BAS may adjust zone temperature and minimum/maximum airflow setpoints and monitor active airflow, measured airflow, damper feedback and alarms. The local damper output must not be represented as an unrestricted supervisory damper-position setpoint.
+
+### Energy meter
+
+The base model monitors a configured feeder. Electrical phase basis, sign convention, import/export definition and demand integration window must be explicit in the implementation. Do not assume one meter measures all equipment loads.
+
+## 5. Units and data types
+
+Canonical engineering units remain explicit. Protocol-specific representation and scaling belong in the mapping layer.
+
+The current model uses North American HVAC/process units where applicable (for example degF, cfm, inH2O and gpm) and electrical units such as V, A, Hz, kW and kWh. Unit normalization should not be mixed into this schema correction. Any future SI conversion must be explicit and must preserve the original measurement meaning.
+
+The database should not equate canonical `real` with a particular wire type such as FLOAT32. It should also preserve enum value sets and distinguish dimensionless values from percentages.
+
+## 6. Migration safety requirements
+
+The existing SQL migration is a draft and must not yet be run against `automation_platform`.
+
+Before implementation:
+
+1. Inspect `public.point_history` in the target database and verify the actual columns and existing data.
+2. Agree the exact canonical point names for the current AHU historian point and its 48-register SCADA representation.
+3. Add all canonical metadata columns and constraints to the schema.
+4. Seed equipment and point definitions from the seven YAML templates, not from a separately maintained hand-written list.
+5. Seed protocol mappings independently from the canonical definitions.
+6. Backfill historian point IDs only where a deterministic match exists; report unmatched rows without deleting or modifying them.
+7. Test the migration on a disposable database restored from a safe schema/data copy.
+8. Verify row counts, foreign keys, indexes, mappings and repeatability before considering any production-like database.
+
+The migration must remain transactional where possible, additive, idempotent and non-destructive. It must not touch the separate `building_irrigation` database.
+
+## 7. Recommended implementation sequence
+
+1. Finalize canonical field vocabulary and allowed categories/types.
+2. Reconcile all seven YAML templates and their Markdown equipment pages.
+3. Define a machine-readable schema for YAML validation.
+4. Generate or validate SQL seed data from the YAML source.
+5. Revise the Milestone 2 SQL migration.
+6. Test the migration against a disposable PostgreSQL database.
+7. Only after explicit review, plan application to `automation_platform`.
+
+## 8. Current status
+
+This document records the design review and constraints. It does not change the seven equipment templates, alter the SQL migration, or execute database operations. The next implementation task is to finalize the canonical schema vocabulary and reconcile YAML/Markdown point names before generating database seed data.
