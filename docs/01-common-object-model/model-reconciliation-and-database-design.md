@@ -19,12 +19,14 @@ Each equipment point must retain these attributes:
 | `direction` | External supervisory-client direction: read, write or read_write |
 | `access_scope` | Ownership: supervisory, controller_internal or local_input |
 | `command_behavior` | maintained, momentary or not_applicable; modulating numeric outputs are represented as real values and are not pulses |
-| `required` | Required in the base teaching model or optional/variant-dependent |
+| `required` | Required in the base model or selected variant, or optional |
 | `range` / `values` | Engineering limits or allowed enumeration values, where defined |
 | `description` | Precise engineering meaning |
-| `variant` | Optional equipment-variant context when a point is not part of the base model |
+| `variant` | Equipment-variant context when a point is not part of the base model |
 
 The database must not collapse point category, ownership, access direction and command behavior into one field. They answer different engineering questions.
+
+The YAML variant convention is additive plus exclusion-based: `variant_points` adds points for a selected variant, while `variant_excludes` removes base points that do not apply. Variant-specific points carry the same metadata as base points, including `required`.
 
 ## 2. Database schema requirements
 
@@ -102,7 +104,7 @@ The VFD's frequency feedback and normalized speed feedback are distinct measurem
 
 ### Valve
 
-The base template is a modulating valve with position setpoint and position feedback. The two-position variant may expose open/close requests and limit-switch status. Do not seed both variants as if every valve has all points.
+The base template is a modulating valve with position setpoint and position feedback. The two-position variant excludes those modulating points and adds maintained open/close requests and local open/closed limit-switch inputs. Derived open/closed status remains available for the supervisory layer. Do not seed both variants as if every valve has all points.
 
 ### Tank
 
@@ -115,6 +117,8 @@ The BAS enable request, local DDC fan run output, fan running feedback and fan f
 ### VAV
 
 The local DDC calculates the active airflow setpoint from the zone sequence. A separate local airflow loop modulates the damper output to achieve it. The BAS may adjust zone temperature and minimum/maximum airflow setpoints and monitor active airflow, measured airflow, damper feedback and alarms. The local damper output must not be represented as an unrestricted supervisory damper-position setpoint.
+
+The temporary-occupancy pushbutton is a local momentary input. The supervisory client observes the event; it does not write the physical input point.
 
 ### Energy meter
 
@@ -148,7 +152,7 @@ The migration must remain transactional where possible, additive, idempotent and
 ## 7. Recommended implementation sequence
 
 1. Finalize canonical field vocabulary and allowed categories/types.
-2. Reconcile all seven YAML templates and their Markdown equipment pages.
+2. Reconcile and audit all seven YAML templates against the shared Markdown model documentation.
 3. Define a machine-readable schema for YAML validation.
 4. Generate or validate SQL seed data from the YAML source.
 5. Revise the Milestone 2 SQL migration.
@@ -157,4 +161,6 @@ The migration must remain transactional where possible, additive, idempotent and
 
 ## 8. Current status
 
-This document records the design review and constraints. It does not change the seven equipment templates, alter the SQL migration, or execute database operations. The next implementation task is to finalize the canonical schema vocabulary and reconcile YAML/Markdown point names before generating database seed data.
+The first equipment-reconciliation pass is complete on the feature branch. All seven YAML templates were inspected. The VAV template now treats the temporary-occupancy pushbutton as a read-only local input and gives hot-water-reheat variant points explicit required/optional metadata. The valve template now defines the two-position variant by excluding modulating-only points and adding maintained open/close requests and local limit-switch inputs. The canonical data-model and equipment-overview documents describe these conventions.
+
+No per-equipment Markdown pages currently exist in the repository; the shared documents are the authoritative explanatory layer. The Milestone 2 SQL draft has not been changed or executed, and no database was accessed. The next implementation task is to define and apply a machine-readable YAML validation schema before deriving database seed data.
