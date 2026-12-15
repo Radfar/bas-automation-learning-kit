@@ -46,7 +46,7 @@ The first executable exercise is [Milestone 1 — AHU temperature historian](exe
 ## Implementation milestones
 
 - **Milestone 1 — Read-only AHU temperature historian:** implemented and tested. A simulated AHU supply-air temperature is read over Modbus TCP, converted to engineering units in Node-RED, and stored in PostgreSQL for later visualization and analysis.
-- **Milestone 1 expansion — AHU/DDC/SCADA lab:** the virtual AHU/DDC runtime, read-only Node.js browser SCADA overview, and Modbus TCP server/client path are implemented. The Python Modbus adapter now exposes a 48-register FC04 block: 24 process/controller values at offsets 0-23 and their quality codes at offsets 24-47. The legacy SAT point at offset 0 remains UINT16 °F x 10, and the existing Node-RED FC04 offset 0/quantity 1 historian contract is preserved. The full block supports quality-aware reads while the legacy single-point request continues to reject invalid SAT. This Python-side expansion is under local acceptance; the Node.js backend still reads only the original SAT point until its separate integration milestone.
+- **Milestone 1 expansion — AHU/DDC/SCADA lab:** the virtual AHU/DDC runtime, read-only Node.js browser SCADA overview, and Modbus TCP server/client path are implemented. The Python Modbus adapter now exposes a 48-register FC04 block: 24 process/controller values at offsets 0-23 and their quality codes at offsets 24-47. The legacy SAT point at offset 0 remains UINT16 °F x 10, and the existing Node-RED FC04 offset 0/quantity 1 historian contract is preserved. The full block supports quality-aware reads while the legacy single-point request continues to reject invalid SAT. The Python-side 48-register expansion is implemented, CI-verified and locally accepted. The Node.js 48-point acquisition expansion is implemented on a feature branch and is awaiting local acceptance.
 - **Milestone 2 — Database-backed canonical equipment model:** postponed until the expanded Milestone 1 is stable. It will introduce an equipment registry, protocol-neutral point definitions, separate protocol mappings, and a link from historical samples to canonical point IDs. Any migration must preserve the existing Milestone 1 history and must not alter the separate `building_irrigation` database.
 
 ### Run the integrated virtual AHU/DDC and Modbus TCP lab
@@ -84,13 +84,13 @@ The test starts a local server at `127.0.0.1:5020`, connects a client using Unit
 | Full-block invalid SAT | Raw value and its non-GOOD quality remain readable |
 | Recovery | A new good sample restores GOOD quality and legacy readability |
 
-The Unit ID 1 setting preserves the existing Node-RED client configuration. The existing Node-RED flow continues to read only FC04 offset 0, quantity 1, so its address, scaling and historian unit remain unchanged. The full 48-register request is intended for the expanded Node.js client in the next milestone. The exception-2 response for an unavailable legacy measurement is a deliberate behavior of this simulator, not a universal Modbus convention for sensor quality.
+The Unit ID 1 setting preserves the existing Node-RED client configuration. The existing Node-RED flow continues to read only FC04 offset 0, quantity 1, so its address, scaling and historian unit remain unchanged. The Node.js backend now reads the full 48-register block; its expanded acquisition and HMI are awaiting local acceptance. Node-RED continues to read only the legacy SAT register. The exception-2 response for an unavailable legacy measurement is a deliberate behavior of this simulator, not a universal Modbus convention for sensor quality.
 
 ### Stage 5 — integrated AHU/Modbus/historian verification
 
 Stage 5 verification is complete for the original single mapped supply-air-temperature point. The integrated runner was observed operating continuously while Node-RED polled the Modbus TCP server and inserted samples into the existing PostgreSQL historian. A synchronized check confirmed that the Python runtime temperature and historian value agreed (approximately 57.0 °F / 13.9 °C). The raw Modbus value uses the documented °F × 10 representation (for example, 570 represents 57.0 °F).
 
-The permanent `test_modbus_tcp.py` regression test previously passed its end-to-end checks for a valid measurement, sensor-fault rejection, sensor recovery, stale-measurement rejection, and stale-data recovery. The expanded test now adds the 48-register block, signed mixed-air temperature and quality-code checks. The expanded Python implementation is awaiting local acceptance. No database migration or destructive database operation is required for this stage.
+The permanent `test_modbus_tcp.py` regression test previously passed its end-to-end checks for a valid measurement, sensor-fault rejection, sensor recovery, stale-measurement rejection, and stale-data recovery. The expanded test now adds the 48-register block, signed mixed-air temperature and quality-code checks. The expanded Python implementation passed local acceptance and CI. No database migration or destructive database operation was required for this stage.
 
 ### Stage 6 — Node.js Modbus TCP SCADA acquisition
 
@@ -144,6 +144,6 @@ Read [Phase 1 — Common Equipment/Object Model](docs/01-common-object-model/REA
 
 ## Project status
 
-**Stage 6 implementation is awaiting local acceptance.** The current Node.js SCADA acquisition remains on the original single SAT point. The Python AHU/DDC runtime and 48-register FC04 expansion are on a feature branch pending local test execution. VAV terminal integration, trends, alarms and approved supervisory control remain future work.
+**Python AHU/DDC 48-register expansion: locally accepted and CI-verified. Node.js 48-point SCADA integration: implemented on a feature branch and awaiting local acceptance.** VAV terminal integration, historical trends and expanded alarm/event views remain future work. Supervisory Modbus writes are not implemented.
 
 The canonical model and initial HVAC register map are teaching drafts. Register mapping, instrument selections and executable simulator behavior will be validated as the hands-on labs and engineering documents are reviewed and implemented.

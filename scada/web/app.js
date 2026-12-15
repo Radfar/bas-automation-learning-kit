@@ -1,132 +1,156 @@
 "use strict";
 
 const byId = (id) => document.getElementById(id);
-function number(value, digits = 1) {
+
+function formatValue(value, digits = 2) {
   if (value === null || value === undefined || value === "") return "—";
-  return Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : "—";
+  if (typeof value === "boolean") return value ? "ON" : "OFF";
+  if (typeof value === "number") return Number.isFinite(value) ? value.toFixed(digits) : "—";
+  return String(value);
 }
-function stateText(value) {
-  if (value === null || value === undefined) return "—";
-  return value ? "ON" : "OFF";
+
+function point(data, key) {
+  return data.points?.[key] || null;
 }
+
+function pointValue(data, key) {
+  return point(data, key)?.value ?? null;
+}
+
+function qualityClass(quality) {
+  if (quality === "GOOD") return "good";
+  if (quality === "STALE") return "warn";
+  if (["SENSOR_FAULT", "OUT_OF_RANGE", "COMMUNICATION_LOST", "UNKNOWN_QUALITY"].includes(quality)) return "bad";
+  return "neutral";
+}
+
+function setPointText(id, data, key, digits = 2, suffix = "") {
+  const element = byId(id);
+  if (!element) return;
+  const item = point(data, key);
+  element.textContent = formatValue(item?.value, digits) + (item?.value === null || item?.value === undefined ? "" : suffix);
+  element.className = qualityClass(item?.quality);
+  element.title = item ? "Point quality: " + item.quality : "Point unavailable";
+}
+
 function setState(id, value, activeIsGood = true) {
   const element = byId(id);
+  if (!element) return;
   element.textContent = value;
-  if (value === "—" || value === "NOT MAPPED") {
+  if (value === "—" || value === "NOT AVAILABLE") {
     element.className = "neutral";
     return;
   }
-  const active = value === "ON" || value === "ACTIVE";
-  element.className = active
-    ? (activeIsGood ? "good" : "bad")
-    : (activeIsGood ? "bad" : "good");
+  const active = value === "ON" || value === "ACTIVE" || value === "PROVEN";
+  element.className = active ? (activeIsGood ? "good" : "bad") : (activeIsGood ? "bad" : "good");
 }
-function point(data, key) {
-  return data.points?.[key]?.value ?? null;
-}
+
 function renderPoints(data) {
-  const rows = [
-    ["fan_run_command", "BO / DDC output", "bool"],
-    ["fan_speed_command", "AO / DDC output", "%"],
-    ["fan_speed_feedback", "Feedback / process", "%"],
-    ["fan_proven", "Derived DDC status", "bool"],
-    ["duct_static_pressure", "AI / measurement", "Pa"],
-    ["supply_air_temperature", "AI / Modbus input register", "degF"],
-    ["cooling_valve_command", "AO / DDC output", "%"],
-    ["cooling_valve_position", "Feedback / process", "%"],
-    ["outdoor_air_damper_command", "AO / DDC output", "%"],
-    ["outdoor_air_damper_position", "Feedback / process", "%"],
-    ["return_air_damper_command", "AO / DDC output", "%"],
-    ["return_air_damper_position", "Feedback / process", "%"],
-    ["supply_airflow", "AI / process model", "m3/s"],
-    ["outdoor_airflow", "AI / process model", "m3/s"],
-    ["filter_differential_pressure", "AI / process model", "Pa"],
-    ["mixed_air_temperature", "AI / process model", "degC"]
-  ];
-  byId("point-table").innerHTML = rows.map(([key, category, defaultUnit]) => {
-    const item = data.points?.[key] || {};
-    const value = item.value;
-    const display = typeof value === "boolean" ? stateText(value) : number(value, 2);
-    const quality = item.quality || "NOT MAPPED";
-    const qualityClass = quality === "GOOD" ? "good"
-      : quality === "STALE" ? "warn"
-        : quality === "BAD" ? "bad" : "neutral";
-    const raw = item.raw_register === undefined ? "—" : item.raw_register;
-    return "<tr><td>" + key + "</td><td>" + category + "</td><td>" +
-      display + "</td><td>" + raw + "</td><td>" + (item.unit || defaultUnit) +
-      "</td><td class=\"quality " + qualityClass + "\">" + quality + "</td></tr>";
-  }).join("");
+  const body = byId("point-table");
+  body.replaceChildren();
+  const entries = Object.entries(data.points || {});
+  if (!entries.length) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 7;
+    cell.className = "empty";
+    cell.textContent = "No point definitions available";
+    row.append(cell);
+    body.append(row);
+    return;
+  }
+
+  for (const [key, item] of entries) {
+    const row = document.createElement("tr");
+    const values = [key, item.category || "—", formatValue(item.value),
+      item.raw_register === null || item.raw_register === undefined ? "—" : String(item.raw_register),
+      item.unit || "—", item.quality || "UNKNOWN_QUALITY", item.register || "—"];
+    values.forEach((value, index) => {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      if (index === 5) {
+        cell.className = "quality " + qualityClass(value);
+        if (item.source_quality) cell.title = "Last source quality: " + item.source_quality;
+      }
+      row.append(cell);
+    });
+    body.append(row);
+  }
 }
+
 function render(data) {
-  byId("mode").textContent = data.mode || "NOT MAPPED";
-  byId("blocking").textContent = data.communication?.error ||
-    data.blocking_reason ||
-    "The current Modbus register map exposes supply-air temperature only.";
-  byId("fan-speed").textContent = number(point(data, "fan_speed_feedback"));
-  byId("fan-command").textContent = stateText(point(data, "fan_run_command"));
-  byId("duct-pressure").textContent = number(point(data, "duct_static_pressure"));
-  byId("pressure-loop").textContent = data.loops?.duct_pressure === null
-    ? "NOT MAPPED" : data.loops?.duct_pressure ? "ACTIVE" : "INACTIVE";
-  byId("sat").textContent = number(point(data, "supply_air_temperature"));
-  byId("sat-loop").textContent = "NOT MAPPED";
-  byId("cooling-position").textContent = number(point(data, "cooling_valve_position"));
-  byId("cooling-command").textContent = number(point(data, "cooling_valve_command")) + "%";
-  byId("oa-position").textContent = number(point(data, "outdoor_air_damper_position")) + "%";
-  byId("oa-command").textContent = number(point(data, "outdoor_air_damper_command")) + "%";
-  byId("ra-position").textContent = number(point(data, "return_air_damper_position")) + "%";
-  byId("ra-command").textContent = number(point(data, "return_air_damper_command")) + "%";
-  byId("filter-dp").textContent = number(point(data, "filter_differential_pressure")) + " Pa";
-  byId("coil-position").textContent = number(point(data, "cooling_valve_position")) + "%";
-  byId("fan-proof").textContent = point(data, "fan_proven") === null
-    ? "NOT MAPPED" : point(data, "fan_proven") ? "PROVEN" : "NOT PROVEN";
+  const mode = data.mode || "UNKNOWN";
+  ["mode", "mode-side", "control-mode"].forEach((id) => { byId(id).textContent = mode; });
+  byId("blocking").textContent = data.communication?.error || "Data quality: " + (data.quality || "UNKNOWN");
 
-  setState("status-run", stateText(point(data, "fan_run_command")));
-  setState("status-proof", stateText(point(data, "fan_proven")));
-  setState("status-fan-alarm", stateText(data.alarms?.fan_fail_to_start), false);
-  setState("status-sensor", stateText(data.alarms?.critical_sensor_fault), false);
-  setState("status-pressure-loop",
-    data.loops?.duct_pressure === null ? "NOT MAPPED"
-      : data.loops?.duct_pressure ? "ACTIVE" : "INACTIVE");
-  setState("status-sat-loop", "NOT MAPPED");
+  const displays = [
+    ["sat", "supply_air_temperature", 1, " °F"], ["sat-graphic", "supply_air_temperature", 1, " °F"],
+    ["mat", "mixed_air_temperature", 1, " °C"], ["mat-graphic", "mixed_air_temperature", 1, " °C"],
+    ["supply-airflow", "supply_airflow", 3, " m³/s"], ["supply-airflow-graphic", "supply_airflow", 3, " m³/s"],
+    ["outdoor-airflow", "outdoor_airflow", 3, " m³/s"], ["duct-pressure", "duct_static_pressure", 0, " Pa"],
+    ["filter-dp", "filter_differential_pressure", 0, " Pa"], ["filter-dp-graphic", "filter_differential_pressure", 0, " Pa"],
+    ["oa-position", "outdoor_air_damper_position", 1, "%"], ["oa-position-graphic", "outdoor_air_damper_position", 1, "%"],
+    ["ra-position", "return_air_damper_position", 1, "%"], ["oa-command", "outdoor_air_damper_command", 1, "%"],
+    ["ra-command", "return_air_damper_command", 1, "%"], ["cooling-position", "cooling_valve_position", 1, "%"],
+    ["cooling-command", "cooling_valve_command", 1, "%"], ["cooling-command-side", "cooling_valve_command", 1, "%"],
+    ["fan-speed", "fan_speed_feedback", 1, "%"], ["fan-speed-side", "fan_speed_feedback", 1, "%"],
+    ["fan-speed-command", "fan_speed_command", 1, "%"], ["fan-command", "fan_run_command", 0, ""],
+    ["pressure-loop", "duct_pressure_loop_active", 0, ""], ["sat-loop", "supply_temperature_loop_active", 0, ""],
+    ["feedback-fan-speed", "fan_speed_feedback", 1, "%"], ["feedback-oa", "outdoor_air_damper_position", 1, "%"],
+    ["feedback-ra", "return_air_damper_position", 1, "%"], ["feedback-valve", "cooling_valve_position", 1, "%"],
+    ["feedback-airflow", "supply_airflow", 3, " m³/s"], ["feedback-outdoor-airflow", "outdoor_airflow", 3, " m³/s"],
+    ["control-fan-command", "fan_run_command", 0, ""], ["control-fan-speed", "fan_speed_command", 1, "%"],
+    ["control-oa-command", "outdoor_air_damper_command", 1, "%"], ["control-ra-command", "return_air_damper_command", 1, "%"],
+    ["control-valve-command", "cooling_valve_command", 1, "%"]
+  ];
+  displays.forEach(([id, key, digits, suffix]) => setPointText(id, data, key, digits, suffix));
 
-  const alarmKnown = data.alarms &&
-    (data.alarms.fan_fail_to_start !== null ||
-     data.alarms.critical_sensor_fault !== null);
-  const hasAlarm = Boolean(data.alarms?.fan_fail_to_start ||
-    data.alarms?.critical_sensor_fault);
+  const fanProven = pointValue(data, "fan_proven");
+  setState("status-run", formatValue(pointValue(data, "fan_run_command"), 0));
+  setState("status-proof", fanProven === null ? "NOT AVAILABLE" : fanProven ? "PROVEN" : "NOT PROVEN");
+  setState("status-fan-alarm", formatValue(pointValue(data, "fan_fail_to_start_alarm"), 0), false);
+  setState("status-fan-latched", formatValue(pointValue(data, "fan_failure_latched"), 0), false);
+  setState("status-sensor", formatValue(pointValue(data, "critical_sensor_fault"), 0), false);
+  setState("status-pressure-loop", formatValue(pointValue(data, "duct_pressure_loop_active"), 0));
+  setState("status-sat-loop", formatValue(pointValue(data, "supply_temperature_loop_active"), 0));
+  setState("status-reset-accepted", formatValue(pointValue(data, "alarm_reset_accepted"), 0));
+  setState("status-reset-rejected", formatValue(pointValue(data, "alarm_reset_rejected"), 0), false);
+
+  const alarmValues = [
+    pointValue(data, "fan_fail_to_start_alarm"),
+    pointValue(data, "fan_failure_latched"),
+    pointValue(data, "critical_sensor_fault")
+  ];
+  const alarmKnown = alarmValues.some((value) => value !== null);
+  const hasAlarm = alarmValues.some((value) => value === true);
   byId("alarm-banner").classList.toggle("active", hasAlarm);
   byId("alarm-banner").classList.toggle("unavailable", !alarmKnown);
-  byId("alarm-title").textContent = hasAlarm ? "AHU alarm active"
-    : alarmKnown ? "No active alarm" : "Alarm points not mapped";
-  byId("alarm-detail").textContent = hasAlarm
-    ? "A mapped alarm point is active"
-    : alarmKnown ? "No active mapped alarm"
-      : "Alarm status is not available from the current Modbus map";
+  byId("alarm-title").textContent = hasAlarm ? "AHU alarm active" : alarmKnown ? "No active mapped alarm" : "Alarm status unavailable";
+  byId("alarm-detail").textContent = hasAlarm ? "One or more mapped AHU alarm points are active"
+    : alarmKnown ? "Fan and critical-sensor alarm points are inactive" : "Alarm point values have not been acquired";
 
   renderPoints(data);
-  byId("updated").textContent = data.communication?.last_successful_read
-    ? "Last successful Modbus read: " +
-      new Date(data.communication.last_successful_read).toLocaleTimeString()
-    : "No successful Modbus read yet";
+  const lastRead = data.communication?.last_successful_read;
+  const updateText = lastRead ? new Date(lastRead).toLocaleTimeString() : "—";
+  byId("last-update").textContent = updateText;
+  byId("updated").textContent = lastRead ? "Last successful 48-register read: " + updateText : "No successful Modbus read yet";
 }
+
 function connection(state, detail = "") {
-  const el = byId("connection");
+  const element = byId("connection");
   const connected = state === "CONNECTED";
-  el.className = "connection " + (connected ? "online" : "offline");
-  el.querySelector("span").textContent =
-    connected ? "MODBUS LIVE" : "MODBUS " + state;
+  element.className = "connection " + (connected ? "online" : "offline");
+  element.querySelector("span").textContent = connected ? "MODBUS LIVE" : "MODBUS " + state;
   if (detail) byId("blocking").textContent = detail;
 }
+
 const events = new EventSource("/api/stream");
 events.onmessage = (event) => {
   const message = JSON.parse(event.data);
   if (message.type === "status") {
     connection(message.data.connection, message.data.error || "");
   } else if (message.type === "telemetry") {
-    connection(
-      message.data.communication?.state || "DISCONNECTED",
-      message.data.communication?.error || ""
-    );
+    connection(message.data.communication?.state || "DISCONNECTED", message.data.communication?.error || "");
     render(message.data);
   }
 };
