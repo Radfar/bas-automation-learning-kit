@@ -4,13 +4,15 @@ A read-only browser SCADA for the virtual AHU/DDC system. The Node.js backend is
 
 ## Current implementation
 
-- AHU-101 overview with a simplified air-path graphic.
+- AHU-101 overview with a simplified air-path graphic and controller/alarm status.
 - Node.js Modbus TCP client implemented with Node.js built-in networking modules; no external npm packages are required.
-- Polls the virtual DDC Modbus TCP server using FC04 (Read Input Registers), Unit ID 1, offset 0, quantity 1.
-- Converts the mapped UINT16 Fahrenheit × 10 register value to °F for display.
-- Displays the raw register value, engineering value, point quality, Modbus connection state and last successful read.
-- Points not exposed by the current register map are explicitly labelled NOT MAPPED; the SCADA does not invent process values.
-- Marks the last known supply-air temperature STALE after a communication failure and retries on the next polling cycle.
+- Polls the virtual DDC Modbus TCP server using FC04 (Read Input Registers), Unit ID 1, offset 0, quantity 48.
+- Decodes 24 AHU process/controller values and their 24 companion quality registers.
+- Applies the documented UINT16, INT16, boolean and enum encodings and engineering-unit scaling.
+- Displays point value, raw register, engineering unit, point quality and data-register offset.
+- Displays resolved operating mode, fan commands/proof, alarm states and both control-loop states.
+- Keeps transport communication state separate from point-level quality. A failed acquisition marks retained values STALE; before the first successful read, points report COMMUNICATION_LOST.
+- Points disabled or reserved by the source are not converted into fabricated values.
 - Read-only operator display. No supervisory writes, alarm acknowledgement/reset or simulator fault injection are exposed.
 
 ## Run locally
@@ -24,26 +26,26 @@ Use two separate VS Code PowerShell terminals from the repository root.
 
 ### Terminal 1 — virtual AHU/DDC and Modbus TCP server
 
-\`\`\`powershell
+```powershell
 cd simulations/hvac-virtual-ddc
 python run_modbus_lab.py
-\`\`\`
+```
 
 The server listens on 127.0.0.1:5020 by default. Keep this terminal running.
 
 ### Terminal 2 — Node.js SCADA backend
 
-\`\`\`powershell
+```powershell
 node scada/server.js
-\`\`\`
+```
 
 Open the HMI:
 
-\`\`\`text
+```text
 http://127.0.0.1:3000
-\`\`\`
+```
 
-The Node.js backend polls FC04 input register offset 0 every second and streams the acquired value to the browser. The backend logs each successful read and reports connection failures in the terminal.
+The Node.js backend polls FC04 offsets 0-47 every second and streams the acquired values to the browser. The backend logs the aggregate point-quality state and reports connection/acquisition failures in the terminal.
 
 Press Ctrl+C in each terminal to stop the corresponding process.
 
@@ -61,26 +63,28 @@ Press Ctrl+C in each terminal to stop the corresponding process.
 
 Example PowerShell override:
 
-\`\`\`powershell
+```powershell
 $env:MODBUS_HOST = "127.0.0.1"
 $env:MODBUS_PORT = "5020"
 $env:MODBUS_POLL_INTERVAL_MS = "1000"
 node scada/server.js
-\`\`\`
+```
 
 ## Data path
 
-\`\`\`text
+```text
 Virtual AHU process + DDC runtime
               |
               v
        Modbus TCP server
         127.0.0.1:5020
               |
-          FC04 / 1 reg
+       FC04 / 48 registers
               |
               v
      Node.js Modbus TCP client
+              |
+    Decode 24 values + 24 qualities
               |
        Normalized telemetry
               |
@@ -89,51 +93,98 @@ Virtual AHU process + DDC runtime
               |
               v
         Browser AHU HMI
-\`\`\`
+```
 
 The browser never connects directly to the Modbus server or Python runtime.
 
-## Implemented Modbus point
+## Implemented FC04 data block
 
-| Equipment | Point | Function | Offset | Quantity | Representation | HMI unit |
-|---|---|---:|---:|---:|---|---|
-| AHU-101 | Supply-air temperature | FC04 | 0 | 1 | UINT16, °F × 10 | °F |
+The active executable map is documented in [the virtual AHU lab README](../simulations/hvac-virtual-ddc/README.md). Offsets are zero-based. The first 24 registers contain process/controller values; offsets 24-47 contain the quality code for the corresponding data offset.
 
-For example, register value 570 represents 57.0 °F.
+| Offset | Point | Wire representation |
+|---:|---|---|
+| 0 | Supply-air temperature | UINT16, °F × 10 (legacy) |
+| 1 | Mixed-air temperature | INT16, °C × 10 |
+| 2 | Fan speed feedback | UINT16, % × 10 |
+| 3 | Supply airflow | UINT16, m³/s × 1000 |
+| 4 | Outdoor airflow | UINT16, m³/s × 1000 |
+| 5 | Duct static pressure | UINT16, Pa |
+| 6 | Filter differential pressure | UINT16, Pa |
+| 7 | Cooling-valve position feedback | UINT16, % × 10 |
+| 8 | Outdoor-air damper position feedback | UINT16, % × 10 |
+| 9 | Return-air damper position feedback | UINT16, % × 10 |
+| 10 | Fan run command | UINT16, 0/1 |
+| 11 | Fan speed command | UINT16, % × 10 |
+| 12 | Outdoor-air damper command | UINT16, % × 10 |
+| 13 | Return-air damper command | UINT16, % × 10 |
+| 14 | Cooling-valve command | UINT16, % × 10 |
+| 15 | Fan proven | UINT16, 0/1 |
+| 16 | Fan fail-to-start alarm | UINT16, 0/1 |
+| 17 | Fan failure latched | UINT16, 0/1 |
+| 18 | Alarm reset accepted | UINT16, 0/1 |
+| 19 | Alarm reset rejected | UINT16, 0/1 |
+| 20 | Duct-pressure loop active | UINT16, 0/1 |
+| 21 | Supply-temperature loop active | UINT16, 0/1 |
+| 22 | Critical sensor fault | UINT16, 0/1 |
+| 23 | Resolved operating mode | UINT16 enum |
 
-The Python Modbus server makes this point unavailable when the source measurement is faulted, stale, missing or has an unexpected unit. The current simulator reports Modbus exception 2 for an unavailable point. The Node.js client treats that response as an unsuccessful acquisition and marks the last value STALE (or BAD if no valid value has ever been received).
+Quality code at offset N + 24:
+- 0 GOOD
+- 1 STALE
+- 2 COMMUNICATION_LOST
+- 3 SENSOR_FAULT
+- 4 OUT_OF_RANGE
+- 5 DISABLED
+- 255 NOT_MAPPED (reserved)
 
-## Point availability and limitations
+Resolved operating mode: 0 UNKNOWN, 1 UNOCCUPIED, 2 OCCUPIED, 3 STANDBY.
 
-- Supply-air temperature is the only point currently mapped to the Modbus TCP interface.
-- Other AHU points remain visible in the point monitor as NOT MAPPED. Their values are not synthesized by the Node.js backend.
-- Fan command, fan proof, pressure-control status, valve/damper positions and alarm states are not yet available through this Modbus register map.
-- The current HMI is read-only. No control writes are issued by the Node.js client.
-- This is a virtual BAS integration environment. Do not connect it to live building equipment or safety systems.
+The legacy SAT point remains UINT16 °F × 10 at FC04 offset 0. Node-RED continues to read FC04 offset 0, quantity 1; its historian flow and PostgreSQL database are not modified by this SCADA expansion.
+
+## Point quality and communication behavior
+
+The quality registers describe the DDC/source point at the time of the successful Modbus read. The Node.js acquisition layer separately tracks connection state and last successful read time.
+
+- A successful 48-register response is decoded as one coherent snapshot.
+- Point quality is retained individually; non-GOOD values are not silently promoted to GOOD.
+- A communication failure after a successful poll marks retained values STALE while preserving their last source quality as diagnostic metadata.
+- Before any successful poll, mapped points report COMMUNICATION_LOST.
+- DISABLED and NOT_MAPPED values remain unavailable; the backend does not substitute zero.
+- An invalid boolean encoding is treated as OUT_OF_RANGE even if the source quality register says GOOD.
 
 ## Verification
 
-Run the Node.js Modbus client tests from the repository root:
+Run the Node.js tests from the repository root:
 
-\`\`\`powershell
-node --test scada/test_modbus_tcp_client.js
-\`\`\`
+```powershell
+node --test scada/test_modbus_tcp_client.js scada/test_ahu_register_map.js
+```
 
-The test uses a local mock Modbus TCP server to verify a valid FC04 register response, a Modbus exception response and client-side request validation.
+The tests cover:
+- Modbus TCP FC04 request/response parsing for the complete 48-register block.
+- Existing single-register FC04 behavior and Modbus exception handling.
+- UINT16 and signed INT16 decoding, engineering-unit scaling, boolean and mode decoding.
+- Quality-block mapping, disabled/not-mapped values, invalid boolean encoding and malformed block rejection.
 
 The Python end-to-end Modbus server regression test remains a separate, permanent test:
 
-\`\`\`powershell
+```powershell
 cd simulations/hvac-virtual-ddc
 python test_modbus_tcp.py
-\`\`\`
+```
 
-The Python test verifies the server-side register mapping, sensor-fault rejection, sensor recovery, stale-measurement rejection and stale-data recovery.
+## Engineering boundaries
+
+- Node.js SCADA acquisition is read-only. No Modbus write functions are issued.
+- Node-RED remains the designated historian writer for the existing SAT stream.
+- The Node.js SCADA backend does not write to PostgreSQL.
+- Commands and controller outputs are monitored only; they are not supervisory write targets.
+- All equipment and process behavior is simulated. Do not connect this environment to live building equipment or safety systems.
 
 ## Next engineering increments
 
-1. Expand and review the AHU Modbus register map before exposing additional AHU points.
-2. Add communication-quality and point-quality handling for each mapped point.
-3. Add trend and alarm/event views based on verified acquired points.
-4. Evaluate approved supervisory controls separately, including command validation and DDC acknowledgement.
-5. Add VAV terminal integration after the AHU point map and data-acquisition boundary are stable.
+1. Completed: expand the Python virtual AHU/DDC FC04 map to 48 registers.
+2. Completed in this milestone: decode all 24 AHU values and quality registers in the Node.js backend and publish them through SSE.
+3. Future: add verified trend and alarm/event views.
+4. Future: implement and validate VAV-101 process/DDC integration.
+5. Evaluate supervisory controls separately, only after command semantics, validation, DDC acknowledgement and security boundaries are designed and reviewed.
