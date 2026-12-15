@@ -94,7 +94,7 @@ CONTROLLER_POINT_SPECS = {
 }
 
 MODE_CODES = {
-    "OFF": 0,
+    "UNKNOWN": 0,
     "UNOCCUPIED": 1,
     "OCCUPIED": 2,
     "STANDBY": 3,
