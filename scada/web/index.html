@@ -1,133 +1,98 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AHU-101 | BAS SCADA</title>
-  <link rel="stylesheet" href="/styles.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AHU-101 | BAS SCADA</title><link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark">BAS</div>
-      <div><strong>Building Automation</strong><span>Modbus TCP / SCADA</span></div>
-    </div>
-    <div class="header-right">
-      <div class="equipment-title"><span class="eyebrow">EQUIPMENT OVERVIEW</span><strong>AHU-101</strong></div>
-      <div id="connection" class="connection"><i></i><span>CONNECTING</span></div>
-    </div>
-  </header>
-  <main>
-    <section class="page-heading">
-      <div>
-        <div class="eyebrow">HVAC SYSTEM / AIR HANDLING</div>
-        <h1>Air Handling Unit</h1>
-        <p>24 AHU points acquired by the Node.js SCADA backend over Modbus TCP</p>
-      </div>
-      <div class="mode-panel">
-        <span class="eyebrow">DDC OPERATING MODE</span>
-        <strong id="mode">UNKNOWN</strong>
-        <small id="blocking">Waiting for Modbus data</small>
-      </div>
-    </section>
-    <section class="summary-grid">
-      <article class="metric-card">
-        <div class="metric-label">SUPPLY FAN SPEED</div>
-        <div class="metric-value"><span id="fan-speed">—</span><small>%</small></div>
-        <div class="metric-foot"><span>DDC run command</span><b id="fan-command">—</b></div>
-      </article>
-      <article class="metric-card">
-        <div class="metric-label">DUCT STATIC PRESSURE</div>
-        <div class="metric-value"><span id="duct-pressure">—</span><small>Pa</small></div>
-        <div class="metric-foot"><span>Control loop</span><b id="pressure-loop">—</b></div>
-      </article>
-      <article class="metric-card">
-        <div class="metric-label">SUPPLY AIR TEMPERATURE</div>
-        <div class="metric-value"><span id="sat">—</span><small>°F</small></div>
-        <div class="metric-foot"><span>FC04 / offset 0</span><b id="sat-loop">—</b></div>
-      </article>
-      <article class="metric-card">
-        <div class="metric-label">COOLING VALVE POSITION</div>
-        <div class="metric-value"><span id="cooling-position">—</span><small>%</small></div>
-        <div class="metric-foot"><span>DDC command</span><b id="cooling-command">—</b></div>
-      </article>
-    </section>
-    <section class="content-grid">
-      <article class="panel schematic-panel">
-        <div class="panel-heading">
-          <div><span class="eyebrow">PROCESS GRAPHIC</span><h2>AHU air path</h2></div>
-          <span class="live-tag"><i></i> VIRTUAL SYSTEM</span>
-        </div>
-        <div class="schematic">
-          <div class="air-label outdoor-label">OUTDOOR AIR</div>
-          <div class="air-label return-label">RETURN AIR</div>
-          <div class="air-path">
-            <div class="duct-segment inlet"></div>
-            <div class="device damper-device">
-              <span class="device-symbol">╱</span><b>OA DAMPER</b>
-              <small id="oa-position">—</small><em>CMD <span id="oa-command">—</span></em>
-            </div>
-            <div class="device filter-device">
-              <span class="device-symbol">▥</span><b>FILTER</b>
-              <small id="filter-dp">—</small><em>DIFFERENTIAL</em>
-            </div>
-            <div class="device coil-device">
-              <span class="device-symbol">≈</span><b>COOLING COIL</b>
-              <small id="coil-position">—</small><em>VALVE POSITION</em>
-            </div>
-            <div class="device fan-device">
-              <span class="device-symbol">✳</span><b>SUPPLY FAN</b>
-              <small id="fan-proof">NOT AVAILABLE</small><em>FAN PROOF</em>
-            </div>
-            <div class="duct-segment outlet"></div>
-          </div>
-          <div class="air-label supply-label">SUPPLY AIR TO VAV SYSTEM</div>
-          <div class="damper-secondary">
-            <span>RETURN AIR DAMPER</span><b id="ra-position">—</b><small>Command <span id="ra-command">—</span></small>
-          </div>
-        </div>
-        <div class="schematic-legend">
-          <span><i class="legend-air"></i> Air path</span>
-          <span><i class="legend-device"></i> Virtual equipment</span>
-          <span>Values retain their point-level quality status</span>
-        </div>
-      </article>
-      <article class="panel status-panel">
-        <div class="panel-heading">
-          <div><span class="eyebrow">CONTROLLER STATUS</span><h2>DDC and alarms</h2></div>
-        </div>
-        <div class="status-row"><span>Fan run command</span><b id="status-run">—</b></div>
-        <div class="status-row"><span>Fan proof</span><b id="status-proof">—</b></div>
-        <div class="status-row"><span>Fan fail-to-start</span><b id="status-fan-alarm">—</b></div>
-        <div class="status-row"><span>Fan failure latched</span><b id="status-fan-latched">—</b></div>
-        <div class="status-row"><span>Critical sensor fault</span><b id="status-sensor">—</b></div>
-        <div class="status-row"><span>Duct pressure loop</span><b id="status-pressure-loop">—</b></div>
-        <div class="status-row"><span>Supply temperature loop</span><b id="status-sat-loop">—</b></div>
-        <div class="status-row"><span>Alarm reset accepted</span><b id="status-reset-accepted">—</b></div>
-        <div class="status-row"><span>Alarm reset rejected</span><b id="status-reset-rejected">—</b></div>
-        <div class="alarm-banner unavailable" id="alarm-banner">
-          <span class="alarm-indicator"></span>
-          <div><strong id="alarm-title">Alarm status unavailable</strong><small id="alarm-detail">Waiting for acquired alarm points</small></div>
-        </div>
-      </article>
-    </section>
-    <section class="panel points-panel">
-      <div class="panel-heading">
-        <div><span class="eyebrow">POINT MONITOR</span><h2>AHU Modbus acquisition — 24 points</h2></div>
-        <span id="updated" class="updated">Waiting for telemetry</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Point</th><th>Category</th><th>Value</th><th>Raw</th><th>Unit</th><th>Quality</th><th>Data register</th></tr></thead>
-          <tbody id="point-table"><tr><td colspan="7" class="empty">Waiting for Modbus data…</td></tr></tbody>
-        </table>
-      </div>
-    </section>
-    <footer>
-      <span>AHU-101 · Virtual DDC / Modbus TCP integration</span>
-      <span>Read-only HMI · No live building equipment</span>
-    </footer>
-  </main>
-  <script src="/app.js"></script>
-</body>
-</html>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">BAS</div><div><strong>BUILDING AUTOMATION</strong><span>VIRTUAL BAS TRAINING SYSTEM</span></div></div>
+  <div class="header-center"><span class="eyebrow">AIR HANDLING UNIT</span><strong>AHU-101</strong></div>
+  <div class="header-right"><div class="serving-area"><span class="eyebrow">SERVING AREA</span><strong>COMMERCIAL OFFICE TESTBED</strong></div><div id="connection" class="connection"><i></i><span>CONNECTING</span></div></div>
+</header>
+<main>
+<section class="overview-strip"><div><span class="eyebrow">MECHANICAL EQUIPMENT / HVAC</span><h1>AHU-101 · Air handling system</h1></div><div class="mode-panel"><span class="eyebrow">DDC OPERATING MODE</span><strong id="mode">UNKNOWN</strong><small id="blocking">Waiting for Modbus data</small></div></section>
+<section class="equipment-layout">
+<aside class="side-column">
+  <section class="instrument-group"><h2>Air measurements</h2>
+    <div class="instrument"><span>Supply air temperature</span><strong id="sat">—</strong><small>°F · SAT</small></div>
+    <div class="instrument"><span>Mixed air temperature</span><strong id="mat">—</strong><small>°C · MAT</small></div>
+    <div class="instrument"><span>Supply airflow</span><strong id="supply-airflow">—</strong><small>m³/s</small></div>
+    <div class="instrument"><span>Outdoor airflow</span><strong id="outdoor-airflow">—</strong><small>m³/s</small></div>
+  </section>
+  <section class="instrument-group"><h2>Air-side condition</h2>
+    <div class="instrument"><span>Duct static pressure</span><strong id="duct-pressure">—</strong><small>Pa</small></div>
+    <div class="instrument"><span>Filter differential pressure</span><strong id="filter-dp">—</strong><small>Pa</small></div>
+  </section>
+  <section class="instrument-group"><h2>Damper feedback</h2>
+    <div class="instrument compact"><span>Outdoor air</span><strong id="oa-position">—</strong></div>
+    <div class="instrument compact"><span>Return air</span><strong id="ra-position">—</strong></div>
+  </section>
+</aside>
+<section class="panel process-panel">
+  <div class="panel-heading"><div><span class="eyebrow">LIVE PROCESS GRAPHIC</span><h2>AHU air path · schematic cutaway</h2></div><span class="live-tag"><i></i> SIMULATED EQUIPMENT</span></div>
+  <div class="process-canvas">
+    <div class="flow-label outdoor-flow-label">● OUTDOOR AIR</div><div class="flow-label return-flow-label">● RETURN AIR</div><div class="flow-label supply-flow-label">● SUPPLY AIR</div>
+    <svg class="ahu-svg" viewBox="0 0 920 420" role="img" aria-labelledby="ahu-title ahu-desc">
+      <title id="ahu-title">AHU-101 process schematic</title><desc id="ahu-desc">Outdoor and return air mix before passing through a filter, cooling coil and supply fan, then leave through the supply duct.</desc>
+      <defs><linearGradient id="cabinet" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#52665a"/><stop offset="1" stop-color="#26372e"/></linearGradient><linearGradient id="metal" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#d0d9d1"/><stop offset=".5" stop-color="#82958a"/><stop offset="1" stop-color="#43564a"/></linearGradient><marker id="arrow" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0 0 L0 6 L8 3 z" fill="#9bc9a6"/></marker></defs>
+      <path class="duct" d="M18 146 H165 V198 H18 Z"/><path class="duct" d="M18 266 H165 V318 H18 Z"/><path class="duct" d="M755 198 H902 V266 H755 Z"/>
+      <path class="air-arrow" d="M30 172 H144 M30 292 H144 M775 232 H880" marker-end="url(#arrow)"/>
+      <path class="cabinet-top" d="M160 111 L204 83 H762 L716 111 Z"/><rect class="cabinet-front" x="160" y="111" width="556" height="226" rx="5"/><path class="cabinet-side" d="M716 111 L762 83 V309 L716 337 Z"/><path class="cabinet-inner" d="M178 130 H697 V318 H178 Z"/>
+      <rect class="section-shell" x="184" y="145" width="126" height="158"/><path class="damper-blade" d="M204 164 L286 196 M204 194 L286 226 M204 224 L286 256 M204 254 L286 286"/><path class="damper-frame" d="M198 157 V291 M292 157 V291"/><text class="svg-label" x="247" y="324" text-anchor="middle">MIXING / DAMPERS</text>
+      <rect class="section-shell" x="322" y="145" width="88" height="158"/><g class="filter-pleats"><path d="M337 158 L349 176 L337 194 L349 212 L337 230 L349 248 L337 266 L349 286 M358 158 L370 176 L358 194 L370 212 L358 230 L370 248 L358 266 L370 286 M379 158 L391 176 L379 194 L391 212 L379 230 L391 248 L379 266 L391 286"/></g><text class="svg-label" x="366" y="324" text-anchor="middle">FILTER</text>
+      <rect class="section-shell" x="422" y="145" width="112" height="158"/><g class="coil-lines"><path d="M438 160 L518 286 M454 160 L502 286 M470 160 L486 286 M438 286 L518 160 M454 286 L502 160 M470 286 L486 160"/></g><path class="coil-pipe" d="M534 174 H550 V281 H534"/><text class="svg-label" x="478" y="324" text-anchor="middle">COOLING COIL</text>
+      <rect class="section-shell fan-shell" x="548" y="145" width="132" height="158"/><circle class="fan-ring" cx="613" cy="224" r="52"/><circle class="fan-hub" cx="613" cy="224" r="10"/><g class="fan-blades"><path d="M613 214 C590 180 604 169 620 174 C636 180 628 202 617 219 Z M623 224 C657 201 668 215 663 231 C658 247 636 239 620 228 Z M613 234 C636 268 622 279 606 274 C590 268 598 246 609 229 Z M603 224 C569 247 558 233 563 217 C568 201 590 209 606 220 Z"/></g><text class="svg-label" x="613" y="324" text-anchor="middle">SUPPLY FAN</text>
+      <g class="sensor-dot"><circle cx="301" cy="124" r="6"/><circle cx="411" cy="124" r="6"/><circle cx="541" cy="124" r="6"/><circle cx="696" cy="124" r="6"/></g><path class="air-arrow internal-arrow" d="M190 224 H690" marker-end="url(#arrow)"/>
+    </svg>
+    <div class="component-readout mix-readout"><span>OA DAMPER</span><strong id="oa-position-graphic">—</strong><small>Feedback</small><em>CMD <b id="oa-command">—</b></em></div>
+    <div class="component-readout filter-readout"><span>FILTER ΔP</span><strong id="filter-dp-graphic">—</strong><small>Pa</small></div>
+    <div class="component-readout coil-readout"><span>CHW VALVE</span><strong id="cooling-position">—</strong><small>Position %</small><em>CMD <b id="cooling-command">—</b></em></div>
+    <div class="component-readout fan-readout"><span>FAN SPEED</span><strong id="fan-speed">—</strong><small>% feedback</small><em>RUN <b id="fan-command">—</b></em></div>
+    <div class="graphic-footer"><span>MAT <b id="mat-graphic">—</b></span><span>SAT <b id="sat-graphic">—</b></span><span>SUPPLY AIRFLOW <b id="supply-airflow-graphic">—</b></span></div>
+  </div>
+  <div class="schematic-legend"><span><i class="legend-air"></i> Airflow direction</span><span><i class="legend-sensor"></i> Sensor / feedback location</span><span>Live values retain point-level quality</span></div>
+</section>
+<aside class="side-column">
+  <section class="instrument-group"><h2>Fan and control</h2>
+    <div class="instrument"><span>Fan speed feedback</span><strong id="fan-speed-side">—</strong><small>%</small></div>
+    <div class="instrument"><span>Fan speed command</span><strong id="fan-speed-command">—</strong><small>%</small></div>
+    <div class="instrument"><span>Duct pressure loop</span><strong id="pressure-loop">—</strong><small>Loop status</small></div>
+    <div class="instrument"><span>Supply temperature loop</span><strong id="sat-loop">—</strong><small>Loop status</small></div>
+  </section>
+  <section class="instrument-group"><h2>Actuator commands</h2>
+    <div class="instrument compact"><span>Return damper command</span><strong id="ra-command">—</strong></div>
+    <div class="instrument compact"><span>Cooling valve command</span><strong id="cooling-command-side">—</strong></div>
+  </section>
+  <section class="instrument-group"><h2>Operating state</h2>
+    <div class="instrument compact"><span>DDC mode</span><strong id="mode-side">UNKNOWN</strong></div>
+    <div class="instrument compact"><span>Last update</span><strong id="last-update">—</strong></div>
+  </section>
+</aside>
+</section>
+
+<section class="operator-panels">
+<article class="panel data-panel"><div class="panel-heading"><div><span class="eyebrow">EQUIPMENT FEEDBACK</span><h2>Feedback</h2></div></div><div class="data-grid">
+  <div class="data-row"><span>Supply fan run command</span><b id="status-run">—</b></div><div class="data-row"><span>Supply fan proof</span><b id="status-proof">—</b></div>
+  <div class="data-row"><span>Fan speed feedback</span><b id="feedback-fan-speed">—</b></div><div class="data-row"><span>Outdoor-air damper position</span><b id="feedback-oa">—</b></div>
+  <div class="data-row"><span>Return-air damper position</span><b id="feedback-ra">—</b></div><div class="data-row"><span>Cooling-valve position</span><b id="feedback-valve">—</b></div>
+  <div class="data-row"><span>Supply airflow</span><b id="feedback-airflow">—</b></div><div class="data-row"><span>Outdoor airflow</span><b id="feedback-outdoor-airflow">—</b></div>
+</div></article>
+<article class="panel data-panel"><div class="panel-heading"><div><span class="eyebrow">DDC CONTROL</span><h2>Control</h2></div><span class="read-only-tag">MONITOR ONLY</span></div><div class="data-grid">
+  <div class="data-row"><span>Fan run command</span><b id="control-fan-command">—</b></div><div class="data-row"><span>Fan speed command</span><b id="control-fan-speed">—</b></div>
+  <div class="data-row"><span>Outdoor-air damper command</span><b id="control-oa-command">—</b></div><div class="data-row"><span>Return-air damper command</span><b id="control-ra-command">—</b></div>
+  <div class="data-row"><span>Cooling-valve command</span><b id="control-valve-command">—</b></div><div class="data-row"><span>Duct-pressure loop active</span><b id="status-pressure-loop">—</b></div>
+  <div class="data-row"><span>Supply-temperature loop active</span><b id="status-sat-loop">—</b></div><div class="data-row"><span>Operating mode</span><b id="control-mode">UNKNOWN</b></div>
+</div></article>
+<article class="panel data-panel alarm-panel"><div class="panel-heading"><div><span class="eyebrow">ALARM MONITORING</span><h2>Alarms</h2></div></div><div class="data-grid">
+  <div class="data-row"><span>Fan fail-to-start</span><b id="status-fan-alarm">—</b></div><div class="data-row"><span>Fan failure latched</span><b id="status-fan-latched">—</b></div>
+  <div class="data-row"><span>Critical sensor fault</span><b id="status-sensor">—</b></div><div class="data-row"><span>Alarm reset accepted</span><b id="status-reset-accepted">—</b></div>
+  <div class="data-row"><span>Alarm reset rejected</span><b id="status-reset-rejected">—</b></div>
+</div><div class="alarm-banner unavailable" id="alarm-banner"><span class="alarm-indicator"></span><div><strong id="alarm-title">Alarm status unavailable</strong><small id="alarm-detail">Waiting for acquired alarm points</small></div></div></article>
+</section>
+
+<section class="panel points-panel"><div class="panel-heading"><div><span class="eyebrow">MODBUS POINT MONITOR</span><h2>AHU-101 · 24 mapped points</h2></div><span id="updated" class="updated">Waiting for telemetry</span></div>
+<div class="table-wrap"><table><thead><tr><th>Point</th><th>Category</th><th>Value</th><th>Raw</th><th>Unit</th><th>Quality</th><th>Data register</th></tr></thead><tbody id="point-table"><tr><td colspan="7" class="empty">Waiting for Modbus data…</td></tr></tbody></table></div></section>
+<footer><span>AHU-101 · Virtual DDC / Modbus TCP · FC04 / 48-register snapshot</span><span>Read-only HMI · No live building equipment</span></footer>
+</main><script src="/app.js"></script>
+</body></html>
