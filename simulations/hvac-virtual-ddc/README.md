@@ -15,6 +15,53 @@ virtual-I/O layer, and read-only Modbus TCP interface.
 - All write functions and other Modbus data areas are rejected.
 - End-to-end regression test covers the legacy point, full register block, signed mixed-air temperature, quality reporting, sensor fault, stale data and recovery.
 
+## Process and control model
+
+The AHU process model includes:
+- Separate process inputs and process state.
+- Bounded fan, damper and valve movement.
+- Simplified supply airflow and duct static-pressure dynamics.
+- Outdoor/return-air mixing and outdoor-airflow response.
+- Filter differential-pressure response.
+- First-order cooling-coil / supply-air temperature response.
+
+The DDC controller includes:
+- Operating-mode resolution and master enable.
+- Protective start permissives.
+- Fan start timeout, fan-proof failure latch and proof-loss recovery timer.
+- Momentary alarm-reset edge handling.
+- Duct-pressure PID and supply-air-temperature cooling PID.
+- Normal-stop behavior with configurable damper and cooling-valve shutdown commands.
+
+The process model remains separate from DDC decisions and protocol mapping.
+
+## Engineering boundaries
+
+- Internal process values use SI units: °C, Pa and m³/s.
+- Parameters are illustrative simulation-profile values, not real equipment selections or design setpoints.
+- Shutdown commands are configurable teaching-profile values. They are not declarations of real actuator fail positions.
+- The model is a simplified sensible-air model. It is not a psychrometric, fan-selection, duct-design, coil-selection or energy model.
+- Process physics are kept separate from DDC decisions and protocol mapping.
+- No connection to live equipment is supported or intended.
+- The quality plausibility ranges in the Modbus adapter are simulator checks, not commissioned sensor ranges.
+
+## Run the complete Python regression suite
+
+From this directory, with the project Python environment active:
+
+```powershell
+python -m unittest discover -s . -p "test_*.py" -v
+```
+
+The suite covers process response, PID action/anti-windup, fan start/proof-loss trips, alarm latching/reset, DDC behavior, normal stop behavior, VirtualIO quality handling and runtime integration.
+
+## Next implementation stages
+
+1. Completed: fan start timeout, fan-proof-loss detection, latched fan-failure alarm, restart inhibition and reset-edge handling. VFD-fault/high-static latching and their reset behavior remain for a later protective-input stage.
+2. Future: add remaining AHU process functions such as OA airflow control, damper coordination, filter service logic and preheat/freeze response.
+3. Completed in this milestone: expose the ten process points and DDC snapshot through the 48-register read-only Modbus TCP map while preserving legacy FC04 offset 0.
+4. Future: add VAV-101 process model and local VAV DDC.
+
 ## FC04 register map
 
 All offsets are zero-based. Unit ID is 1. The server listens on
