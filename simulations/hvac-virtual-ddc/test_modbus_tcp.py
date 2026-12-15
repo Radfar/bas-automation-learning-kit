@@ -114,7 +114,24 @@ def main():
             )
         print(f"PASS | Signed MAT encoding | {mixed_air_signed / 10:.1f} °C")
 
-        # 4. A sensor fault must appear in the quality block, while the
+        # 4. Adapter range validation must detect an implausible process value.
+        fan_sample = runtime.io.read("AHU.fan_speed_feedback")
+        original_fan_speed = fan_sample.value
+        fan_sample.value = 150.0
+        if not update_ahu_registers(handler, runtime):
+            raise AssertionError("SAT should remain GOOD during fan-range test")
+        full_map = read_complete_map(client)
+        fan_quality_offset = QUALITY_OFFSET + 2
+        if full_map is None or full_map[fan_quality_offset] != 4:
+            raise AssertionError(
+                f"Expected fan-speed OUT_OF_RANGE quality 4; got {full_map}"
+            )
+        fan_sample.value = original_fan_speed
+        if not update_ahu_registers(handler, runtime):
+            raise AssertionError("Register map did not recover after range test")
+        print("PASS | Range validation | fan-speed quality = OUT_OF_RANGE (4)")
+
+        # 5. A sensor fault must appear in the quality block, while the
         # legacy single-register read continues to reject the unavailable SAT.
         point_name = handler.SUPPLY_AIR_TEMPERATURE
         runtime.io.inject_fault(point_name, Quality.SENSOR_FAULT)
