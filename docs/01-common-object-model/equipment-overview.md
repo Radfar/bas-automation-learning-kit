@@ -47,7 +47,7 @@ AHU-101 ---- supplies conditioned air ----> VAV-101 ----> Zone-101
    +---- supply fan / fan VFD relationship
 ```
 
-The AHU and VAV have separate control functions. The AHU provides central air treatment and supply conditions; the VAV terminal regulates zone airflow and may provide reheat if that VAV variant includes a reheat coil.
+The AHU and VAV have separate control functions. The AHU provides central air treatment and supply conditions; the VAV terminal regulates zone airflow and may provide reheat if that VAV variant includes a reheat coil. The VAV's local DDC owns the active airflow target and damper control loop; the BAS supervises zone and airflow-limit setpoints and monitors operation.
 
 ### Electrical monitoring
 
@@ -63,7 +63,9 @@ Real equipment differs by manufacturer, size, control strategy and installed opt
 - a pump may be fixed-speed or VFD-driven;
 - a valve may be two-position or modulating;
 - an AHU may include heating, cooling, heat recovery, economizer and/or humidification;
-- a VAV may be cooling-only or include reheat;
+- a VAV may be cooling-only or include hot-water reheat;
 - an energy meter may expose single-phase or three-phase values and different demand/energy registers.
 
-The canonical templates identify the initial teaching scope and mark variant-dependent points. A protocol mapping must not invent points that the selected equipment does not provide.
+The canonical YAML templates define base points and selected-variant additions/exclusions. A point marked required applies only when its base model or selected variant applies. A protocol mapping must not invent points that the selected equipment does not provide.
+
+The machine-readable templates are the detailed equipment definitions. This overview and the canonical data-model document provide their shared engineering context; separate per-equipment Markdown pages are not currently maintained.
