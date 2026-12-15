@@ -167,7 +167,7 @@ def main():
             raise AssertionError("Legacy SAT register did not recover")
         print("PASS | Sensor recovery | SAT register readable again")
 
-        # 6. A deterministically stale sample is visible in the quality block.
+        # 7. A deterministically stale sample is visible in the quality block.
         sample = runtime.io.read(point_name)
         future_time = sample.timestamp_monotonic + 2.0
         if update_ahu_registers(handler, runtime, max_age_s=1.0, now=future_time):
