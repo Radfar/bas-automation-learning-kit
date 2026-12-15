@@ -46,19 +46,19 @@ The first executable exercise is [Milestone 1 — AHU temperature historian](exe
 ## Implementation milestones
 
 - **Milestone 1 — Read-only AHU temperature historian:** implemented and tested. A simulated AHU supply-air temperature is read over Modbus TCP, converted to engineering units in Node-RED, and stored in PostgreSQL for later visualization and analysis.
-- **Milestone 1 expansion — AHU/DDC/SCADA lab:** the virtual AHU/DDC runtime, read-only Node.js browser SCADA overview, and Modbus TCP server/client path are implemented. The Modbus adapter exposes AHU supply-air temperature through FC04 input register 0 as an unsigned integer in °F × 10, validates measurement quality and freshness, and rejects unavailable points. The integrated runner, Modbus regression test, and live Node-RED → PostgreSQL historian path have been verified. Trends, alarms and approved supervisory controls remain future work. See the [Milestone 1 expansion plan](docs/milestone-1-expansion-plan.md) and [SCADA implementation notes](scada/README.md).
+- **Milestone 1 expansion — AHU/DDC/SCADA lab:** the virtual AHU/DDC runtime, read-only Node.js browser SCADA overview, and Modbus TCP server/client path are implemented. The Python Modbus adapter now exposes a 48-register FC04 block: 24 process/controller values at offsets 0-23 and their quality codes at offsets 24-47. The legacy SAT point at offset 0 remains UINT16 °F x 10, and the existing Node-RED FC04 offset 0/quantity 1 historian contract is preserved. The full block supports quality-aware reads while the legacy single-point request continues to reject invalid SAT. This Python-side expansion is under local acceptance; the Node.js backend still reads only the original SAT point until its separate integration milestone.
 - **Milestone 2 — Database-backed canonical equipment model:** postponed until the expanded Milestone 1 is stable. It will introduce an equipment registry, protocol-neutral point definitions, separate protocol mappings, and a link from historical samples to canonical point IDs. Any migration must preserve the existing Milestone 1 history and must not alter the separate `building_irrigation` database.
 
 ### Run the integrated virtual AHU/DDC and Modbus TCP lab
 
-The integrated runner, server and end-to-end client test are in `simulations/hvac-virtual-ddc/`. With the project virtual environment active and `pyModbusTCP==0.3.0` installed, start the continuously running AHU/DDC simulation and Modbus TCP server with:
+With the project virtual environment active and `pyModbusTCP==0.3.0` installed:
 
 ```powershell
 cd simulations/hvac-virtual-ddc
 python run_modbus_lab.py
 ```
 
-The runner updates the AHU process/DDC every 100 ms by default and refreshes the Modbus point from the latest supply-air temperature. It listens on `127.0.0.1:5020`, accepts the validated read-only mapping, and stops cleanly with `Ctrl+C`. The default maximum accepted measurement age is 1 second. Optional settings include `--cycle`, `--max-age`, `--duration`, `--host` and `--port`; use `python run_modbus_lab.py --help` to see their values. Binding to an address other than loopback should be done only on a trusted, appropriately firewalled lab network.
+The runner updates the AHU process/DDC every 100 ms by default and refreshes the full 48-register map. It listens on `127.0.0.1:5020` and stops cleanly with `Ctrl+C`. The default maximum accepted measurement age is 1 second. Optional settings include `--cycle`, `--max-age`, `--duration`, `--host` and `--port`; use `python run_modbus_lab.py --help` to see their values. Binding to an address other than loopback should be done only on a trusted, appropriately firewalled lab network.
 
 ### Run the virtual AHU Modbus TCP integration test
 
@@ -73,27 +73,30 @@ The test starts a local server at `127.0.0.1:5020`, connects a client using Unit
 
 | Item | Contract |
 |---|---|
-| Function code | FC04 — Read Input Registers |
-| Address / quantity | Offset 0 / 1 register |
-| Data representation | UINT16, Fahrenheit × 10 |
-| Valid measurement | Register is readable |
-| Stale or faulted measurement | Exception 2 — Illegal Data Address |
-| Recovery | A new good sample makes the register readable again |
+| Legacy function/address | FC04, offset 0, quantity 1 |
+| Legacy representation | UINT16, Fahrenheit × 10 |
+| Expanded function/address | FC04, offset 0, quantity 48 |
+| Data block | Offsets 0-23: 24 process/controller values |
+| Quality block | Offsets 24-47: quality for data offsets 0-23 |
+| Quality encoding | 0 GOOD, 1 STALE, 2 COMMUNICATION_LOST, 3 SENSOR_FAULT, 4 OUT_OF_RANGE, 5 DISABLED |
+| Reserved quality | 255 NOT_MAPPED |
+| Invalid legacy SAT | Exception 2 — Illegal Data Address |
+| Full-block invalid SAT | Raw value and its non-GOOD quality remain readable |
+| Recovery | A new good sample restores GOOD quality and legacy readability |
 
-The Unit ID 1 setting preserves the existing Node-RED client configuration. The current `pyModbusTCP` server implementation does not filter requests by Unit ID; the integrated runner binds to loopback (`127.0.0.1`) by default for this local learning exercise. The exception-2 response for an unavailable measurement is a deliberate behavior of this simulator, not a universal Modbus convention for sensor quality.
+The Unit ID 1 setting preserves the existing Node-RED client configuration. The existing Node-RED flow continues to read only FC04 offset 0, quantity 1, so its address, scaling and historian unit remain unchanged. The full 48-register request is intended for the expanded Node.js client in the next milestone. The exception-2 response for an unavailable legacy measurement is a deliberate behavior of this simulator, not a universal Modbus convention for sensor quality.
 
 ### Stage 5 — integrated AHU/Modbus/historian verification
 
-Stage 5 verification is complete for the single mapped supply-air-temperature point. The integrated runner was observed operating continuously while Node-RED polled the Modbus TCP server and inserted samples into the existing PostgreSQL historian. A synchronized check confirmed that the Python runtime temperature and historian value agreed (approximately 57.0 °F / 13.9 °C). The raw Modbus value uses the documented °F × 10 representation (for example, 570 represents 57.0 °F).
+Stage 5 verification is complete for the original single mapped supply-air-temperature point. The integrated runner was observed operating continuously while Node-RED polled the Modbus TCP server and inserted samples into the existing PostgreSQL historian. A synchronized check confirmed that the Python runtime temperature and historian value agreed (approximately 57.0 °F / 13.9 °C). The raw Modbus value uses the documented °F × 10 representation (for example, 570 represents 57.0 °F).
 
-The permanent `test_modbus_tcp.py` regression test also passed its end-to-end checks for a valid measurement, sensor-fault rejection, sensor recovery, stale-measurement rejection, and stale-data recovery. This verifies the current temperature data path; it does not yet represent a complete multi-point AHU or VAV integration. No database migration or destructive database operation is required for this stage.
-
+The permanent `test_modbus_tcp.py` regression test previously passed its end-to-end checks for a valid measurement, sensor-fault rejection, sensor recovery, stale-measurement rejection, and stale-data recovery. The expanded test now adds the 48-register block, signed mixed-air temperature and quality-code checks. The expanded Python implementation is awaiting local acceptance. No database migration or destructive database operation is required for this stage.
 
 ### Stage 6 — Node.js Modbus TCP SCADA acquisition
 
-The Node.js browser SCADA backend now acts as a Modbus TCP client. It polls AHU-101 supply-air temperature using FC04, Unit ID 1, offset 0, quantity 1, converts the UINT16 °F × 10 value to °F, and streams the acquired data to the browser through Server-Sent Events. The temporary JSON child-process bridge has been removed from the Node.js SCADA runtime.
+The Node.js browser SCADA backend acts as a Modbus TCP client for AHU-101 supply-air temperature using FC04, Unit ID 1, offset 0, quantity 1. It converts the UINT16 °F × 10 value to °F and streams acquired data to the browser through Server-Sent Events. The temporary JSON child-process bridge has been removed from the Node.js SCADA runtime.
 
-The HMI displays Modbus connection state, last successful acquisition, point quality and the raw register value. The current Modbus map exposes only supply-air temperature; other AHU points are explicitly marked NOT MAPPED rather than being represented by unverified values. The Node.js client has a permanent mock-server regression test at scada/test_modbus_tcp_client.js. Local execution and acceptance testing remain required. See scada/README.md for the two-terminal run procedure.
+The HMI displays Modbus connection state, last successful acquisition, point quality and the raw register value. The Python Modbus server is being expanded to 48 registers in this milestone; the Node.js backend still reads only the original SAT point. The Node.js client has a permanent mock-server regression test at `scada/test_modbus_tcp_client.js`. Expanding Node.js acquisition and the browser HMI to consume the full register block is the next milestone. See `scada/README.md` for the two-terminal run procedure.
 
 ## Eight learning phases
 
@@ -141,6 +144,6 @@ Read [Phase 1 — Common Equipment/Object Model](docs/01-common-object-model/REA
 
 ## Project status
 
-**Stage 6 implementation ready for local acceptance — the virtual AHU/DDC runtime, read-only Modbus TCP temperature point, Node.js Modbus TCP SCADA acquisition path, and independent Node-RED → PostgreSQL historian path are implemented. The current Node.js SCADA integration exposes one verified point; local Node.js client and browser acceptance testing remains to be completed. Multi-point AHU/VAV data, trends, alarms and approved supervisory control remain future work.**
+**Stage 6 implementation is awaiting local acceptance.** The current Node.js SCADA acquisition remains on the original single SAT point. The Python AHU/DDC runtime and 48-register FC04 expansion are on a feature branch pending local test execution. VAV terminal integration, trends, alarms and approved supervisory control remain future work.
 
 The canonical model and initial HVAC register map are teaching drafts. Register mapping, instrument selections and executable simulator behavior will be validated as the hands-on labs and engineering documents are reviewed and implemented.

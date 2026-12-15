@@ -19,6 +19,9 @@ Do not change the legacy data type, address, scaling, point name, historian unit
 
 This is an educational allocation, not a manufacturer's register map or a production interface.
 
+> **Executable-lab implementation note:** the Python AHU/DDC simulator currently implements a deliberately smaller, approved 48-register FC04 block. Its active offsets 0-23 and quality offsets 24-47 are documented in [the AHU virtual-lab README](../../simulations/hvac-virtual-ddc/README.md). That executable map is the source of truth when testing the current simulator. The broader FC01/FC02/FC03/FC04 allocation below remains a future system-design draft; its FC04 offsets must not be assumed to match the currently running 48-register simulator. The legacy SAT at FC04 offset 0 remains UINT16 °F x 10 in both.
+
+
 ## 1. Addressing, units and encoding rules
 
 - Tables show conventional reference notation and zero-based protocol offsets. Most libraries expect the zero-based offset.
