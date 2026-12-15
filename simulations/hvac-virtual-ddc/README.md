@@ -106,9 +106,9 @@ The quality code for data offset N is stored at offset N + 24:
 | 5 | DISABLED |
 | 255 | NOT_MAPPED (reserved) |
 
-Resolved operating-mode codes are 0 UNKNOWN, 1 UNOCCUPIED, 2 OCCUPIED,
-and 3 STANDBY. The current controller reports OFF only as its initial
-uninitialized state; the runtime's normal resolved modes are mapped explicitly.
+Resolved operating-mode codes are 0 UNKNOWN/invalid, 1 UNOCCUPIED,
+2 OCCUPIED and 3 STANDBY. The current runtime publishes a resolved mode after
+each controller cycle; the requested-mode enum is not transmitted in this point.
 
 Quality is application-level metadata carried in the companion registers.
 Process-point quality comes from VirtualIO freshness/fault state and adapter
