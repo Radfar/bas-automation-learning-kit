@@ -1,4 +1,4 @@
-"""Deterministic cyclic runtime for the initial AHU process/DDC lab."""
+"""Deterministic cyclic runtime for the virtual AHU process/DDC lab."""
 from dataclasses import asdict
 import argparse
 import time
@@ -49,15 +49,19 @@ class AHULabRuntime:
         )
         state = self.process.step(process_inputs, dt)
 
+        # Publish all ten process measurements/feedback points through the
+        # common virtual-I/O boundary. Internal engineering units remain SI.
         values = {
             "AHU.fan_speed_feedback": (state.fan_speed_feedback_pct, "%"),
+            "AHU.outdoor_air_damper_position": (state.outdoor_air_damper_position_pct, "%"),
+            "AHU.return_air_damper_position": (state.return_air_damper_position_pct, "%"),
+            "AHU.cooling_valve_position": (state.cooling_valve_position_pct, "%"),
             "AHU.supply_airflow": (state.supply_airflow_m3_s, "m3/s"),
             "AHU.outdoor_airflow": (state.outdoor_airflow_m3_s, "m3/s"),
             "AHU.duct_static_pressure": (state.duct_static_pressure_pa, "Pa"),
             "AHU.filter_differential_pressure": (state.filter_differential_pressure_pa, "Pa"),
             "AHU.mixed_air_temperature": (state.mixed_air_temperature_c, "degC"),
             "AHU.supply_air_temperature": (state.supply_air_temperature_c, "degC"),
-            "AHU.cooling_valve_position": (state.cooling_valve_position_pct, "%"),
         }
         for name, (value, unit) in values.items():
             self.io.publish(name, value, unit, Quality.GOOD)
