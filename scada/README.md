@@ -4,7 +4,9 @@ A read-only browser SCADA for the virtual AHU/DDC system. The Node.js backend is
 
 ## Current implementation
 
-- AHU-101 overview with a simplified air-path graphic and controller/alarm status.
+- Equipment-centred AHU-101 HMI with a schematic cutaway showing the mixing section, dampers, filter, cooling coil and supply fan.
+- Live measurements and actuator feedback are positioned beside the relevant process sections; Feedback, Control and Alarms are grouped in dedicated operator panels.
+- Point-level quality is reflected in the live graphic readouts and retained in the complete 24-point Modbus monitor.
 - Node.js Modbus TCP client implemented with Node.js built-in networking modules; no external npm packages are required.
 - Polls the virtual DDC Modbus TCP server using FC04 (Read Input Registers), Unit ID 1, offset 0, quantity 48.
 - Decodes 24 AHU process/controller values and their 24 companion quality registers.
