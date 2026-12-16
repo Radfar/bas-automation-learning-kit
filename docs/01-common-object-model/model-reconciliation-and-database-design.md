@@ -30,11 +30,11 @@ The YAML variant convention is additive plus exclusion-based: `variant_points` a
 
 ## 2. Database schema requirements
 
-The proposed Milestone 2 schema should support the canonical contract directly.
+The revised Milestone 2 schema now supports the canonical contract directly. The SQL file is DDL-only; model, variant, equipment and point seed data will be derived from YAML in a separate reviewed step.
 
 ### Equipment registry
 
-The equipment registry should store the instance ID, model/type, display name, description, location and active state. Equipment type should cover the seven initial templates: PUMP, VFD, VALVE, TANK, AHU, VAV and ENERGY_METER.
+The equipment registry stores the instance ID, equipment type, model ID/version, selected variant, display name, description, location and active state. The model registry stores the model identity, version, domain, description and source YAML path. Model variants and their excluded base points are represented separately.
 
 ### Point definition
 
@@ -42,17 +42,14 @@ The point-definition table should include, at minimum:
 
 - equipment instance foreign key;
 - stable point name and display name;
-- category, including MODE and CONTROLLER_OUTPUT in addition to the other canonical categories;
-- canonical semantic data type;
+- category (`command`, `mode`, `setpoint`, `controller_output`, `status`, `measurement`, `alarm`);
+- canonical semantic data type (`boolean`, `real`, `enum`, `string`, `timestamp`, `integer`);
 - engineering unit;
-- external direction;
-- access scope;
-- command behavior;
-- optional minimum and maximum engineering range;
-- allowed enum values (JSONB or a normalized child table);
-- required/optional flag;
-- variant identifier or equivalent applicability metadata;
-- description and active/version metadata.
+- external direction and access scope as separate fields;
+- command behavior, required/optional flag, optional numeric range and enum values;
+- variant applicability, description and active/version metadata.
+
+The revised DDL also defines an `effective_point_definition` view. It returns base points not excluded by the selected variant plus points belonging to that selected variant.
 
 Do not store Modbus register encoding in the canonical point definition. For example, a canonical `real` temperature can be represented by a UINT16 scaled register, a signed integer, a BACnet REAL property or an OPC UA Float depending on the target device and protocol mapping.
 
@@ -76,7 +73,7 @@ Before adding a foreign key or backfilling `point_id`, inspect the actual `point
 
 ## 3. Reconciliation findings in the current repository
 
-The current YAML templates and the existing Milestone 2 SQL seed are not yet aligned. Examples:
+The original hand-written SQL seed was not aligned with the YAML templates. The examples below record the mismatches found in that draft; the revised DDL removes that seed rather than carrying those conflicting definitions forward. YAML-derived seed generation is a separate next step. Examples:
 
 | Equipment | Canonical YAML point | Existing SQL seed point | Required action |
 |---|---|---|---|
@@ -134,18 +131,18 @@ The database should not equate canonical `real` with a particular wire type such
 
 ## 6. Migration safety requirements
 
-The existing SQL migration is a draft and must not yet be run against `automation_platform`.
+The revised SQL migration remains a design draft and must not yet be run against `automation_platform`. It creates canonical model, variant, equipment, point-definition and protocol-mapping structures only.
 
 Before implementation:
 
 1. Inspect `public.point_history` in the target database and verify the actual columns and existing data.
 2. Agree the exact canonical point names for the current AHU historian point and its 48-register SCADA representation.
-3. Add all canonical metadata columns and constraints to the schema.
-4. Seed equipment and point definitions from the seven YAML templates, not from a separately maintained hand-written list.
-5. Seed protocol mappings independently from the canonical definitions.
-6. Backfill historian point IDs only where a deterministic match exists; report unmatched rows without deleting or modifying them.
-7. Test the migration on a disposable database restored from a safe schema/data copy.
-8. Verify row counts, foreign keys, indexes, mappings and repeatability before considering any production-like database.
+3. Add all canonical metadata columns and constraints to the schema. **Completed in the revised DDL draft:** canonical categories/types, direction, access scope, command behavior, required status, ranges, enum values, variants and protocol mappings are represented separately.
+4. Generate model, variant, exclusion, equipment and point seed data from the seven YAML templates; do not hand-maintain a second point list.
+5. Seed protocol mappings independently from canonical definitions.
+6. Inspect the actual historian schema before designing any historian foreign key or backfill. Backfill only deterministic matches and report unmatched rows without deleting or modifying them.
+7. Test the DDL and generated seeds on a disposable PostgreSQL database restored from a safe schema/data copy.
+8. Verify row counts, foreign keys, indexes, effective variant point sets, mappings and repeatability before considering any production-like database.
 
 The migration must remain transactional where possible, additive, idempotent and non-destructive. It must not touch the separate `building_irrigation` database.
 
@@ -155,12 +152,14 @@ The migration must remain transactional where possible, additive, idempotent and
 2. Reconcile and audit all seven YAML templates against the shared Markdown model documentation.
 3. Define a machine-readable schema for YAML validation. **Completed:** JSON Schema, Python validator and unit tests added.
 4. Run the validator and unit tests locally; resolve any model errors before deriving SQL seed data.
-5. Revise the Milestone 2 SQL migration.
-6. Test the migration against a disposable PostgreSQL database.
-7. Only after explicit review, plan application to `automation_platform`.
+5. **Completed as a draft:** revise the Milestone 2 DDL to match the canonical model and separate historian integration.
+6. Generate and review YAML-derived model/point seed data and independent protocol mappings.
+7. Inspect historian schema only after explicit authorization or user-provided schema details.
+8. Test the DDL and seed data against a disposable PostgreSQL database.
+9. Only after explicit review, plan any application to `automation_platform`.
 
 ## 8. Current status
 
 The first equipment-reconciliation pass is complete on the feature branch. All seven YAML templates were inspected. The VAV template now treats the temporary-occupancy pushbutton as a read-only local input and gives hot-water-reheat variant points explicit required/optional metadata. The valve template now defines the two-position variant by excluding modulating-only points and adding maintained open/close requests and local limit-switch inputs. The canonical data-model and equipment-overview documents describe these conventions.
 
-No per-equipment Markdown pages currently exist in the repository; the shared documents are the authoritative explanatory layer. A JSON Schema now defines the YAML structure and a Python validator checks schema and engineering-semantic rules, with unit tests for the seven templates and common failure cases. The validator and tests have been committed but have not yet been executed in a local checkout in this session. The Milestone 2 SQL draft has not been changed or executed, and no database was accessed. After local validation passes, the next task is to derive or validate SQL seed data from the YAML source.
+No per-equipment Markdown pages currently exist in the repository; the shared documents are the authoritative explanatory layer. A JSON Schema now defines the YAML structure and a Python validator checks schema and engineering-semantic rules, with unit tests for the seven templates and common failure cases. The validator and tests have been committed; local execution results have not yet been supplied in this session. The Milestone 2 SQL DDL has now been revised to represent canonical metadata, model variants and protocol mappings. The former hand-written point seed was removed so it cannot drift from YAML. The migration contains no historian ALTER, foreign key, backfill or index operation. It has not been executed, and no database was accessed. The next task is to generate and review seed data from the seven YAML models, then seed protocol mappings separately.
