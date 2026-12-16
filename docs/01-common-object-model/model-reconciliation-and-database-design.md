@@ -153,8 +153,8 @@ The migration must remain transactional where possible, additive, idempotent and
 
 1. Finalize canonical field vocabulary and allowed categories/types.
 2. Reconcile and audit all seven YAML templates against the shared Markdown model documentation.
-3. Define a machine-readable schema for YAML validation.
-4. Generate or validate SQL seed data from the YAML source.
+3. ~~Define a machine-readable schema for YAML validation.~~ Completed: JSON Schema, Python validator and unit tests added.
+4. Run the validator and unit tests locally; resolve any model errors before deriving SQL seed data.
 5. Revise the Milestone 2 SQL migration.
 6. Test the migration against a disposable PostgreSQL database.
 7. Only after explicit review, plan application to `automation_platform`.
@@ -163,4 +163,4 @@ The migration must remain transactional where possible, additive, idempotent and
 
 The first equipment-reconciliation pass is complete on the feature branch. All seven YAML templates were inspected. The VAV template now treats the temporary-occupancy pushbutton as a read-only local input and gives hot-water-reheat variant points explicit required/optional metadata. The valve template now defines the two-position variant by excluding modulating-only points and adding maintained open/close requests and local limit-switch inputs. The canonical data-model and equipment-overview documents describe these conventions.
 
-No per-equipment Markdown pages currently exist in the repository; the shared documents are the authoritative explanatory layer. The Milestone 2 SQL draft has not been changed or executed, and no database was accessed. The next implementation task is to define and apply a machine-readable YAML validation schema before deriving database seed data.
+No per-equipment Markdown pages currently exist in the repository; the shared documents are the authoritative explanatory layer. A JSON Schema now defines the YAML structure and a Python validator checks schema and engineering-semantic rules, with unit tests for the seven templates and common failure cases. The validator and tests have been committed but have not yet been executed in a local checkout in this session. The Milestone 2 SQL draft has not been changed or executed, and no database was accessed. After local validation passes, the next task is to derive or validate SQL seed data from the YAML source.
