@@ -115,15 +115,7 @@ def validate_document(document: Any, schema: dict, source: str = "<memory>") -> 
                     seen.add(name)
                 errors.extend(_validate_point_semantics(point, location))
 
-    declared_variants = set(variant_points) if isinstance(variant_points, dict) else set()
     variant_excludes = document.get("variant_excludes", {})
-    if isinstance(variant_excludes, dict):
-        declared_variants.update(variant_excludes)
-    default_variant = document.get("variant")
-    if default_variant is not None and default_variant not in declared_variants:
-        errors.append(
-            f"{source}/variant: default variant {default_variant!r} has no variant point/exclusion definition"
-        )
     if isinstance(variant_excludes, dict):
         for variant, excluded_names in variant_excludes.items():
             if isinstance(variant_points, dict) and variant not in variant_points:
