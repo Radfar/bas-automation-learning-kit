@@ -153,7 +153,7 @@ The migration must remain transactional where possible, additive, idempotent and
 
 1. Finalize canonical field vocabulary and allowed categories/types.
 2. Reconcile and audit all seven YAML templates against the shared Markdown model documentation.
-3. ~~Define a machine-readable schema for YAML validation.~~ Completed: JSON Schema, Python validator and unit tests added.
+3. Define a machine-readable schema for YAML validation. **Completed:** JSON Schema, Python validator and unit tests added.
 4. Run the validator and unit tests locally; resolve any model errors before deriving SQL seed data.
 5. Revise the Milestone 2 SQL migration.
 6. Test the migration against a disposable PostgreSQL database.
