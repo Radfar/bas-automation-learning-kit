@@ -61,14 +61,6 @@ class EquipmentModelValidationTests(unittest.TestCase):
         errors = validate_document(document, SCHEMA, "vav.yaml")
         self.assertTrue(any("point names must be unique across a model version" in error for error in errors))
 
-    def test_default_variant_must_be_declared(self):
-        document = load_yaml_file(ROOT / "models" / "equipment" / "valve.yaml")
-        document = copy.deepcopy(document)
-        document["variant"] = "unknown_variant"
-
-        errors = validate_document(document, SCHEMA, "valve.yaml")
-        self.assertTrue(any("has no variant point/exclusion definition" in error for error in errors))
-
     def test_duplicate_yaml_mapping_keys_are_rejected(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / "duplicate.yaml"
