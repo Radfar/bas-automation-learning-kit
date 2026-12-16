@@ -75,6 +75,8 @@ CREATE TABLE IF NOT EXISTS public.point_definition (
 
     CONSTRAINT uq_point_definition_model_name
         UNIQUE (model_id, model_version, point_name),
+    CONSTRAINT uq_point_definition_composite_id
+        UNIQUE (point_id, model_id, model_version),
     CONSTRAINT fk_point_definition_model
         FOREIGN KEY (model_id, model_version)
         REFERENCES public.equipment_model(model_id, model_version)
@@ -188,9 +190,9 @@ CREATE TABLE IF NOT EXISTS public.equipment (
 CREATE TABLE IF NOT EXISTS public.equipment_point (
     equipment_point_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     equipment_id       VARCHAR(50) NOT NULL,
-    point_id           BIGINT NOT NULL
-                       REFERENCES public.point_definition(point_id)
-                       ON UPDATE CASCADE ON DELETE RESTRICT,
+    model_id           VARCHAR(60) NOT NULL,
+    model_version      VARCHAR(20) NOT NULL,
+    point_id           BIGINT NOT NULL,
     is_enabled         BOOLEAN NOT NULL DEFAULT TRUE,
     instance_metadata  JSONB NOT NULL DEFAULT '{}'::JSONB,
     created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -198,9 +200,13 @@ CREATE TABLE IF NOT EXISTS public.equipment_point (
 
     CONSTRAINT uq_equipment_point UNIQUE (equipment_id, point_id),
     CONSTRAINT fk_equipment_point_equipment
-        FOREIGN KEY (equipment_id)
-        REFERENCES public.equipment(equipment_id)
-        ON UPDATE CASCADE ON DELETE CASCADE
+        FOREIGN KEY (equipment_id, model_id, model_version)
+        REFERENCES public.equipment(equipment_id, model_id, model_version)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_equipment_point_definition
+        FOREIGN KEY (point_id, model_id, model_version)
+        REFERENCES public.point_definition(point_id, model_id, model_version)
+        ON UPDATE CASCADE ON DELETE RESTRICT
 );
 
 CREATE INDEX IF NOT EXISTS idx_equipment_point_equipment
