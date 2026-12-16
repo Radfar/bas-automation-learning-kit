@@ -169,6 +169,9 @@ CREATE TABLE IF NOT EXISTS public.equipment (
     created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
+    -- Required as the referenced key for equipment_point's composite foreign key.
+    CONSTRAINT uq_equipment_model_binding
+        UNIQUE (equipment_id, model_id, model_version),
     CONSTRAINT ck_equipment_type CHECK (
         equipment_type IN (
             'PUMP', 'VFD', 'VALVE', 'TANK',
