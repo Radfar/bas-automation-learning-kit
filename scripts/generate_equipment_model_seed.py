@@ -49,6 +49,7 @@ def sql_number(value: int | float | None) -> str:
 
 
 def load_models(models_dir: Path) -> list[tuple[Path, dict[str, Any]]]:
+    models_dir = models_dir.resolve()
     models = []
     for path in sorted([*models_dir.glob("*.yaml"), *models_dir.glob("*.yml")]):
         with path.open("r", encoding="utf-8") as stream:
