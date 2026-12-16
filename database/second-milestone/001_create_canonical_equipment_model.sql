@@ -111,7 +111,13 @@ CREATE TABLE IF NOT EXISTS public.point_definition (
             AND command_behavior IN ('maintained', 'momentary'))
         OR
         (category = 'controller_output'
-            AND command_behavior IN ('maintained', 'not_applicable'))
+            AND (
+                (semantic_data_type = 'boolean'
+                    AND command_behavior IN ('maintained', 'not_applicable'))
+                OR
+                (semantic_data_type <> 'boolean'
+                    AND command_behavior = 'not_applicable')
+            ))
         OR
         (category NOT IN ('command', 'controller_output')
             AND command_behavior = 'not_applicable')
@@ -128,7 +134,9 @@ CREATE TABLE IF NOT EXISTS public.point_definition (
     ),
     CONSTRAINT ck_point_enum_values CHECK (
         enum_values IS NULL OR
-        (semantic_data_type = 'enum' AND jsonb_typeof(enum_values) = 'array')
+        (semantic_data_type = 'enum'
+            AND jsonb_typeof(enum_values) = 'array'
+            AND jsonb_array_length(enum_values) > 0)
     ),
     CONSTRAINT ck_point_enum_values_required CHECK (
         semantic_data_type <> 'enum' OR enum_values IS NOT NULL
