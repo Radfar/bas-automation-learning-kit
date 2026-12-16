@@ -88,6 +88,7 @@ def validate_document(document: Any, schema: dict, source: str = "<memory>") -> 
         errors.extend(_validate_point_semantics(point, f"{source}/points/{index}"))
 
     variant_points = document.get("variant_points", {})
+    variant_point_owner: dict[str, str] = {}
     if isinstance(variant_points, dict):
         for variant, points in variant_points.items():
             seen: set[str] = set()
@@ -103,10 +104,26 @@ def validate_document(document: Any, schema: dict, source: str = "<memory>") -> 
                         errors.append(f"{location}/name: duplicate point name {name!r} in variant {variant!r}")
                     if name in base_by_name:
                         errors.append(f"{location}/name: variant point {name!r} duplicates a base point")
+                    previous_variant = variant_point_owner.get(name)
+                    if previous_variant is not None and previous_variant != variant:
+                        errors.append(
+                            f"{location}/name: variant point {name!r} is also defined in variant "
+                            f"{previous_variant!r}; point names must be unique across a model version"
+                        )
+                    else:
+                        variant_point_owner[name] = variant
                     seen.add(name)
                 errors.extend(_validate_point_semantics(point, location))
 
+    declared_variants = set(variant_points) if isinstance(variant_points, dict) else set()
     variant_excludes = document.get("variant_excludes", {})
+    if isinstance(variant_excludes, dict):
+        declared_variants.update(variant_excludes)
+    default_variant = document.get("variant")
+    if default_variant is not None and default_variant not in declared_variants:
+        errors.append(
+            f"{source}/variant: default variant {default_variant!r} has no variant point/exclusion definition"
+        )
     if isinstance(variant_excludes, dict):
         for variant, excluded_names in variant_excludes.items():
             if isinstance(variant_points, dict) and variant not in variant_points:
