@@ -30,6 +30,16 @@ The validator checks every `.yaml` / `.yml` file in `models/equipment/`. It repo
 
 The formal contract is in `schemas/equipment-model.schema.json`; the executable checks are in `scripts/validate_equipment_models.py`.
 
+## Generate PostgreSQL model seed SQL
+
+The PostgreSQL schema stores reusable model point definitions separately from equipment instances. Generate a reviewable seed script from the YAML source files:
+
+```powershell
+python scripts/generate_equipment_model_seed.py
+```
+
+This writes `database/second-milestone/002_seed_canonical_equipment_models.sql`. The generator includes model metadata, declared variants, base and variant points, variant exclusions, model relationship declarations, example equipment instances and their point bindings. It does not invent protocol addresses, connect to PostgreSQL, or execute SQL. Review the generated file as a build artifact whenever the YAML models change.
+
 ## Conventions
 
 - Point names use lowercase `snake_case`.
