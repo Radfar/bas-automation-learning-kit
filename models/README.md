@@ -23,7 +23,7 @@ From the repository root, install the development dependencies and run the valid
 ```powershell
 python -m pip install -r requirements-dev.txt
 python scripts/validate_equipment_models.py
-python -m unittest discover -s tests -p "test_equipment_model_validation.py" -v
+python -m unittest discover -s tests -v
 ```
 
 The validator checks every `.yaml` / `.yml` file in `models/equipment/`. It reports schema errors, duplicate YAML keys, duplicate point names, invalid command behavior, incorrect supervisory direction for controller/local inputs, and inconsistent variant exclusions. A non-zero exit code indicates failure.
