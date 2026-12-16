@@ -153,7 +153,9 @@ def _validate_point_semantics(point: dict, location: str) -> list[str]:
     value_range = point.get("range")
     if isinstance(value_range, list) and len(value_range) == 2:
         low, high = value_range
-        if low is not None and high is not None and low > high:
+        numeric_low = isinstance(low, (int, float)) and not isinstance(low, bool)
+        numeric_high = isinstance(high, (int, float)) and not isinstance(high, bool)
+        if numeric_low and numeric_high and low > high:
             errors.append(f"{location}/range: minimum cannot exceed maximum")
         if data_type not in numeric_types:
             errors.append(f"{location}/range: range is only valid for real or integer points")
