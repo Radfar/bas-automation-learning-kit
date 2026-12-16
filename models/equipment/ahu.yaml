@@ -46,7 +46,7 @@ points:
   - name: hoa_status
     category: status
     data_type: enum
-    values: [hand, off, auto]
+    values: [hand, "off", auto]
     unit: null
     direction: read
     access_scope: local_input
