@@ -2,7 +2,7 @@
 -- Target: PostgreSQL learning database (database name to be confirmed at implementation stage)
 -- PostgreSQL 15+
 --
--- DESIGN / STAGING DDL ONLY. Do not execute against automation_platform.
+-- DESIGN / STAGING DDL ONLY. Do not execute against any database.
 -- This migration is committed for a later implementation stage.
 --
 -- YAML equipment templates are stored independently from installed equipment.
