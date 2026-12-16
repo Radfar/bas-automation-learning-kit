@@ -180,11 +180,14 @@ CREATE TABLE IF NOT EXISTS public.equipment (
     -- Required as the referenced key for equipment_point's composite foreign key.
     CONSTRAINT uq_equipment_model_binding
         UNIQUE (equipment_id, model_id, model_version),
-    CONSTRAINT ck_equipment_type CHECK (
-        equipment_type IN (
-            'PUMP', 'VFD', 'VALVE', 'TANK',
-            'AHU', 'VAV', 'ENERGY_METER'
-        )
+    CONSTRAINT ck_equipment_type_matches_model CHECK (
+        (model_id = 'pump' AND equipment_type = 'PUMP')
+        OR (model_id = 'vfd' AND equipment_type = 'VFD')
+        OR (model_id = 'valve' AND equipment_type = 'VALVE')
+        OR (model_id = 'tank' AND equipment_type = 'TANK')
+        OR (model_id = 'ahu' AND equipment_type = 'AHU')
+        OR (model_id = 'vav' AND equipment_type = 'VAV')
+        OR (model_id = 'energy_meter' AND equipment_type = 'ENERGY_METER')
     ),
     CONSTRAINT fk_equipment_model
         FOREIGN KEY (model_id, model_version)
