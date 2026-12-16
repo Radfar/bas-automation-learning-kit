@@ -73,6 +73,7 @@ def render_seed(models: list[tuple[Path, dict[str, Any]]]) -> str:
     lines = [
         "-- Generated from models/equipment/*.yaml by scripts/generate_equipment_model_seed.py",
         "-- Review this file before any execution. It contains model templates and example instances only.",
+        "-- Model versions are treated as immutable; create a new model_version for semantic changes.",
         "-- It does not configure protocol addresses or modify the historian.",
         "",
         "BEGIN;",
@@ -96,12 +97,7 @@ def render_seed(models: list[tuple[Path, dict[str, Any]]]) -> str:
                 sql_text(path.relative_to(ROOT).as_posix()),
             ])
             + ")",
-            "ON CONFLICT (model_id, model_version) DO UPDATE SET",
-            "    display_name = EXCLUDED.display_name,",
-            "    domain = EXCLUDED.domain,",
-            "    description = EXCLUDED.description,",
-            "    source_path = EXCLUDED.source_path,",
-            "    updated_at = NOW();",
+            "ON CONFLICT (model_id, model_version) DO NOTHING;",
             "",
         ])
 
@@ -125,9 +121,7 @@ def render_seed(models: list[tuple[Path, dict[str, Any]]]) -> str:
                     sql_bool(is_default),
                 ])
                 + ")",
-                "ON CONFLICT (model_id, model_version, variant_key) DO UPDATE SET",
-                "    description = EXCLUDED.description,",
-                "    is_default = EXCLUDED.is_default;",
+                "ON CONFLICT (model_id, model_version, variant_key) DO NOTHING;",
                 "",
             ])
 
@@ -167,20 +161,7 @@ def render_seed(models: list[tuple[Path, dict[str, Any]]]) -> str:
                     sql_text(point["description"]),
                 ])
                 + ")",
-                "ON CONFLICT (model_id, model_version, point_name) DO UPDATE SET",
-                "    category = EXCLUDED.category,",
-                "    semantic_data_type = EXCLUDED.semantic_data_type,",
-                "    unit = EXCLUDED.unit,",
-                "    direction = EXCLUDED.direction,",
-                "    access_scope = EXCLUDED.access_scope,",
-                "    command_behavior = EXCLUDED.command_behavior,",
-                "    is_required = EXCLUDED.is_required,",
-                "    range_min = EXCLUDED.range_min,",
-                "    range_max = EXCLUDED.range_max,",
-                "    enum_values = EXCLUDED.enum_values,",
-                "    variant_key = EXCLUDED.variant_key,",
-                "    description = EXCLUDED.description,",
-                "    updated_at = NOW();",
+                "ON CONFLICT (model_id, model_version, point_name) DO NOTHING;",
                 "",
             ])
 
@@ -219,14 +200,7 @@ def render_seed(models: list[tuple[Path, dict[str, Any]]]) -> str:
                 sql_text(model["description"]),
             ])
             + ")",
-            "ON CONFLICT (equipment_id) DO UPDATE SET",
-            "    equipment_type = EXCLUDED.equipment_type,",
-            "    model_id = EXCLUDED.model_id,",
-            "    model_version = EXCLUDED.model_version,",
-            "    selected_variant = EXCLUDED.selected_variant,",
-            "    display_name = EXCLUDED.display_name,",
-            "    description = EXCLUDED.description,",
-            "    updated_at = NOW();",
+            "ON CONFLICT (equipment_id) DO NOTHING;",
             "",
         ])
 
@@ -266,7 +240,7 @@ def render_seed(models: list[tuple[Path, dict[str, Any]]]) -> str:
                 ])
                 + ")",
                 "ON CONFLICT (model_id, model_version, relationship_type, target_reference)",
-                "DO UPDATE SET is_required = EXCLUDED.is_required;",
+                "DO NOTHING;",
                 "",
             ])
 
