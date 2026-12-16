@@ -1,5 +1,5 @@
 -- Milestone 2: canonical equipment model, equipment instances and protocol mappings
--- Target database: automation_platform
+-- Target: PostgreSQL learning database (database name to be confirmed at implementation stage)
 -- PostgreSQL 15+
 --
 -- DESIGN / STAGING DDL ONLY. Do not execute against automation_platform.
