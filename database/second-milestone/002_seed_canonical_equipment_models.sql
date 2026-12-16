@@ -904,30 +904,6 @@ FROM public.point_definition AS pd
 WHERE pd.model_id = 'valve' AND pd.model_version = '1.2.0' AND pd.point_name = 'actuator_fault'
 ON CONFLICT (equipment_id, point_id) DO NOTHING;
 
-INSERT INTO public.equipment_point (equipment_id, model_id, model_version, point_id)
-SELECT 'VLV-101', 'valve', '1.2.0', pd.point_id
-FROM public.point_definition AS pd
-WHERE pd.model_id = 'valve' AND pd.model_version = '1.2.0' AND pd.point_name = 'open_command'
-ON CONFLICT (equipment_id, point_id) DO NOTHING;
-
-INSERT INTO public.equipment_point (equipment_id, model_id, model_version, point_id)
-SELECT 'VLV-101', 'valve', '1.2.0', pd.point_id
-FROM public.point_definition AS pd
-WHERE pd.model_id = 'valve' AND pd.model_version = '1.2.0' AND pd.point_name = 'close_command'
-ON CONFLICT (equipment_id, point_id) DO NOTHING;
-
-INSERT INTO public.equipment_point (equipment_id, model_id, model_version, point_id)
-SELECT 'VLV-101', 'valve', '1.2.0', pd.point_id
-FROM public.point_definition AS pd
-WHERE pd.model_id = 'valve' AND pd.model_version = '1.2.0' AND pd.point_name = 'open_limit_status'
-ON CONFLICT (equipment_id, point_id) DO NOTHING;
-
-INSERT INTO public.equipment_point (equipment_id, model_id, model_version, point_id)
-SELECT 'VLV-101', 'valve', '1.2.0', pd.point_id
-FROM public.point_definition AS pd
-WHERE pd.model_id = 'valve' AND pd.model_version = '1.2.0' AND pd.point_name = 'closed_limit_status'
-ON CONFLICT (equipment_id, point_id) DO NOTHING;
-
 INSERT INTO public.equipment_model_relationship
     (model_id, model_version, relationship_type, target_reference, is_required)
 VALUES
@@ -1185,24 +1161,6 @@ INSERT INTO public.equipment_point (equipment_id, model_id, model_version, point
 SELECT 'VAV-101', 'vav', '1.2.0', pd.point_id
 FROM public.point_definition AS pd
 WHERE pd.model_id = 'vav' AND pd.model_version = '1.2.0' AND pd.point_name = 'temperature_deviation_alarm'
-ON CONFLICT (equipment_id, point_id) DO NOTHING;
-
-INSERT INTO public.equipment_point (equipment_id, model_id, model_version, point_id)
-SELECT 'VAV-101', 'vav', '1.2.0', pd.point_id
-FROM public.point_definition AS pd
-WHERE pd.model_id = 'vav' AND pd.model_version = '1.2.0' AND pd.point_name = 'reheat_valve_output_command'
-ON CONFLICT (equipment_id, point_id) DO NOTHING;
-
-INSERT INTO public.equipment_point (equipment_id, model_id, model_version, point_id)
-SELECT 'VAV-101', 'vav', '1.2.0', pd.point_id
-FROM public.point_definition AS pd
-WHERE pd.model_id = 'vav' AND pd.model_version = '1.2.0' AND pd.point_name = 'reheat_valve_position_feedback'
-ON CONFLICT (equipment_id, point_id) DO NOTHING;
-
-INSERT INTO public.equipment_point (equipment_id, model_id, model_version, point_id)
-SELECT 'VAV-101', 'vav', '1.2.0', pd.point_id
-FROM public.point_definition AS pd
-WHERE pd.model_id = 'vav' AND pd.model_version = '1.2.0' AND pd.point_name = 'discharge_air_temperature'
 ON CONFLICT (equipment_id, point_id) DO NOTHING;
 
 INSERT INTO public.equipment_model_relationship
