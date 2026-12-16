@@ -1,5 +1,5 @@
 model_id: vav
-model_version: 1.1.0
+model_version: 1.2.0
 example_instance_id: VAV-101
 display_name: Pressure-Independent VAV Terminal
 domain:
@@ -19,11 +19,11 @@ points:
     category: command
     data_type: boolean
     unit: null
-    direction: write
+    direction: read
     access_scope: local_input
     command_behavior: momentary
     required: false
-    description: Momentary local pushbutton event that starts a temporary-occupancy timer.
+    description: Momentary local pushbutton event observed by the supervisory client; the DDC starts a temporary-occupancy timer.
   - name: occupancy_override_active
     category: status
     data_type: boolean
@@ -157,6 +157,7 @@ variant_points:
       direction: read
       access_scope: controller_internal
       command_behavior: not_applicable
+      required: true
       description: Local controller's modulating output to the reheat valve actuator.
     - name: reheat_valve_position_feedback
       category: measurement
@@ -166,7 +167,8 @@ variant_points:
       direction: read
       access_scope: supervisory
       command_behavior: not_applicable
-      description: Reheat valve actual/modelled position.
+      required: false
+      description: Reheat valve actual/modelled position, if feedback is available.
     - name: discharge_air_temperature
       category: measurement
       data_type: real
@@ -174,7 +176,8 @@ variant_points:
       direction: read
       access_scope: supervisory
       command_behavior: not_applicable
-      description: VAV discharge-air temperature.
+      required: false
+      description: VAV discharge-air temperature, if measured.
 relationships:
   - type: receives_supply_air_from
     target: AHU-101

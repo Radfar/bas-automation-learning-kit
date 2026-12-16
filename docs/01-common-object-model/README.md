@@ -27,6 +27,7 @@ The engineering package expands the AHU example to four pressure-independent VAV
 
 - [Equipment overview and scope](equipment-overview.md)
 - [Canonical data model and point conventions](canonical-data-model.md)
+- [Canonical model reconciliation and database design](model-reconciliation-and-database-design.md)
 - Seven machine-readable templates in `models/equipment/`
 
 ## Model layers

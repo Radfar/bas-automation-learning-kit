@@ -1,11 +1,11 @@
 model_id: valve
-model_version: 1.1.0
+model_version: 1.2.0
 example_instance_id: VLV-101
 display_name: Control Valve
 domain:
   - industrial_automation
   - building_automation
-description: Generic valve with a modulating base variant and optional two-position variant.
+description: Control valve with selectable modulating or two-position actuator/control variant.
 variant: modulating
 points:
   - name: position_setpoint
@@ -36,7 +36,7 @@ points:
     access_scope: supervisory
     command_behavior: not_applicable
     required: true
-    description: Open state based on configured feedback threshold.
+    description: Derived open state based on configured position feedback or open limit input.
   - name: closed_status
     category: status
     data_type: boolean
@@ -45,7 +45,7 @@ points:
     access_scope: supervisory
     command_behavior: not_applicable
     required: true
-    description: Closed state based on configured feedback threshold.
+    description: Derived closed state based on configured position feedback or closed limit input.
   - name: in_position_status
     category: status
     data_type: boolean
@@ -54,7 +54,7 @@ points:
     access_scope: supervisory
     command_behavior: not_applicable
     required: false
-    description: Feedback is within configured tolerance of setpoint.
+    description: Modulating feedback is within configured tolerance of position setpoint.
   - name: actuator_fault
     category: alarm
     data_type: boolean
@@ -64,6 +64,11 @@ points:
     command_behavior: not_applicable
     required: false
     description: Actuator fault summary.
+variant_excludes:
+  two_position:
+    - position_setpoint
+    - position_feedback
+    - in_position_status
 variant_points:
   two_position:
     - name: open_command
@@ -73,6 +78,7 @@ variant_points:
       direction: read_write
       access_scope: supervisory
       command_behavior: maintained
+      required: true
       description: Maintained request for valve open.
     - name: close_command
       category: command
@@ -81,7 +87,26 @@ variant_points:
       direction: read_write
       access_scope: supervisory
       command_behavior: maintained
+      required: true
       description: Maintained request for valve close; contradictory simultaneous requests are invalid.
+    - name: open_limit_status
+      category: status
+      data_type: boolean
+      unit: null
+      direction: read
+      access_scope: local_input
+      command_behavior: not_applicable
+      required: true
+      description: Open end-position limit-switch input.
+    - name: closed_limit_status
+      category: status
+      data_type: boolean
+      unit: null
+      direction: read
+      access_scope: local_input
+      command_behavior: not_applicable
+      required: true
+      description: Closed end-position limit-switch input.
 relationships:
   - type: installed_in
     target: process_or_hvac_line

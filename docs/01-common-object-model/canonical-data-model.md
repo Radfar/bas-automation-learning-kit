@@ -30,16 +30,27 @@ Every point must have:
 
 - **Name:** stable machine-readable identifier, e.g. `fan_running_status`.
 - **Description:** precise engineering meaning.
-- **Category:** command, mode, setpoint, controller_output, status, measurement or alarm.
-- **Data type:** Boolean, real, unsigned integer, enumeration, string or timestamp.
-- **Unit:** engineering unit where applicable; use no unit for dimensionless/Boolean values.
+- **Category:** `command`, `mode`, `setpoint`, `controller_output`, `status`, `measurement` or `alarm`.
+- **Data type:** protocol-neutral `boolean`, `real`, `enum`, `string`, `timestamp`, or an explicitly needed integer type.
+- **Unit:** engineering unit where applicable; use `null` for unitless/Boolean values and `dimensionless` for unitless numeric quantities such as power factor.
 - **Direction:** `read`, `write`, or `read_write` from the perspective of an external supervisory client.
 - **Access scope:** `supervisory`, `controller_internal`, or `local_input`.
-- **Required status:** required for the base teaching model or optional/variant-dependent.
+- **Required status:** whether the point is required in the selected equipment model/variant or optional.
 - **Range/enum:** valid engineering range or allowed enumerated values where known.
-- **Command behavior:** for command points, `maintained` or `momentary`; use `not_applicable` for non-command points.
+- **Command behavior:** `maintained` or `momentary` for command points; `not_applicable` for non-command points.
 
-The YAML files are the machine-readable templates. Markdown equipment pages explain intent and behavior.
+The YAML files are the machine-readable templates. The shared Markdown documents explain model intent, point semantics and equipment relationships.
+
+### Base points and equipment variants
+
+- `points` defines the base point set.
+- `variant_points` adds points that exist only when the named equipment variant is selected.
+- `variant_excludes` removes base points that do not apply to a selected variant.
+- Every point in either the base or variant-specific set must carry the same point metadata, including `required`.
+- A point marked `required: true` is required only when its containing base model or selected variant applies.
+- Variant selection must not cause a protocol mapping to invent a point that the selected equipment does not expose.
+
+For example, the modulating valve uses a numeric position setpoint and feedback. Its two-position variant excludes those modulating points and adds maintained open/close requests plus local open/closed limit inputs.
 
 ## 4. Data types and engineering units
 
@@ -59,7 +70,7 @@ The teaching interface will use North American customary units for HVAC and proc
 
 The kit is intended for North American practice, but Canadian projects also use SI units. Unit metadata must therefore remain explicit and conversions must occur at a documented interface boundary. Never silently reinterpret a value or change its unit without changing its metadata.
 
-Some values, such as percentage, frequency, voltage, current, kW and kWh, do not need conversion for this teaching choice. Power factor is dimensionless.
+Power factor is dimensionless, not a percentage. A point without a physical unit is not automatically a percentage.
 
 Canonical data types:
 
@@ -67,12 +78,14 @@ Canonical data types:
 |---|---|---|
 | `boolean` | True/false state | running, fault, occupied |
 | `real` | Engineering value with fractional precision | temperature, flow, speed, power |
-| `uint16` | Non-negative integer/count | pulse count, device-specific counter |
 | `enum` | One value from a defined set | mode, operating state |
 | `string` | Text | description, diagnostic message |
 | `timestamp` | Time associated with a value/event | last update time |
+| integer type | Non-negative or signed integer/count when the application requires exact integer semantics | pulse count, device-specific counter |
 
-A point without a physical unit is not automatically a percentage. An enumeration must not be treated as an analog value.
+A canonical `real` is not a wire type such as Modbus UINT16 or IEEE FLOAT32. Protocol-specific representation, scaling, byte order and word order belong in the protocol mapping.
+
+An enumeration must not be treated as an analog value.
 
 ## 5. Direction, access scope and write semantics
 
@@ -86,7 +99,7 @@ Access scope describes ownership:
 
 - `supervisory`: intended to be visible or writable from the BAS/SCADA layer.
 - `controller_internal`: owned by the local controller; it may be exposed read-only for diagnostics but is not a supervisory command.
-- `local_input`: originates from a physical local input such as a HOA selector or pushbutton.
+- `local_input`: originates from a physical local input such as a HOA selector or pushbutton. From the supervisory client's perspective, a local input is normally read-only.
 
 A successful protocol write confirms only that the communication operation was processed. It does not prove that the controller accepted the request or that equipment physically operated.
 
@@ -104,7 +117,7 @@ North American HVAC teaching defaults in this kit:
 - AHU supply-fan enable: maintained.
 - VFD run enable: maintained.
 - VAV occupied state: maintained/scheduled.
-- Temporary occupancy override pushbutton: momentary event; the controller starts a configurable timer and maintains the temporary occupied state.
+- Temporary occupancy override pushbutton: momentary local-input event; the DDC starts a configurable timer and maintains the temporary occupied state.
 - Alarm/fault reset: momentary request.
 - Damper and reheat valve: modulating outputs.
 
@@ -125,7 +138,7 @@ Keep these layers distinct:
 
 A controller output is not proof of equipment operation. A run command and a run proof must be separate points.
 
-For a typical pressure-independent VAV terminal, the local controller uses zone temperature and occupancy to determine an airflow setpoint between configured minimum and maximum values. A local airflow loop modulates the damper actuator to achieve that airflow. The BAS may adjust setpoints and monitor values; it does not normally need to write the actuator output directly.
+For a typical pressure-independent VAV terminal, the local controller uses zone temperature and occupancy to determine an airflow setpoint between configured minimum and maximum values. A local airflow loop modulates the damper actuator to achieve that airflow. The BAS may adjust zone temperature and minimum/maximum airflow setpoints and monitor the active airflow setpoint, measured airflow, damper feedback and alarms; it does not normally need to write the local airflow target or damper output directly.
 
 ## 8. Status, feedback and alarms
 

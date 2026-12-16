@@ -46,8 +46,8 @@ The first executable exercise is [Milestone 1 — AHU temperature historian](exe
 ## Implementation milestones
 
 - **Milestone 1 — Read-only AHU temperature historian:** implemented and tested. A simulated AHU supply-air temperature is read over Modbus TCP, converted to engineering units in Node-RED, and stored in PostgreSQL for later visualization and analysis.
-- **Milestone 1 expansion — AHU/DDC/SCADA lab:** the virtual AHU/DDC runtime, read-only Node.js browser SCADA overview, and Modbus TCP server/client path are implemented. The Python Modbus adapter now exposes a 48-register FC04 block: 24 process/controller values at offsets 0-23 and their quality codes at offsets 24-47. The legacy SAT point at offset 0 remains UINT16 °F x 10, and the existing Node-RED FC04 offset 0/quantity 1 historian contract is preserved. The full block supports quality-aware reads while the legacy single-point request continues to reject invalid SAT. The Python-side 48-register expansion is implemented, CI-verified and locally accepted. The Node.js 48-point acquisition expansion is implemented on a feature branch and is awaiting local acceptance.
-- **Milestone 2 — Database-backed canonical equipment model:** postponed until the expanded Milestone 1 is stable. It will introduce an equipment registry, protocol-neutral point definitions, separate protocol mappings, and a link from historical samples to canonical point IDs. Any migration must preserve the existing Milestone 1 history and must not alter the separate `building_irrigation` database.
+- **Milestone 1 expansion — AHU/DDC/SCADA lab:** the virtual AHU/DDC runtime, read-only Node.js browser SCADA overview, and Modbus TCP server/client path are implemented. The Python Modbus adapter now exposes a 48-register FC04 block: 24 process/controller values at offsets 0-23 and their quality codes at offsets 24-47. The legacy SAT point at offset 0 remains UINT16 °F x 10, and the existing Node-RED FC04 offset 0/quantity 1 historian contract is preserved. The full block supports quality-aware reads while the legacy single-point request continues to reject invalid SAT. The Python-side 48-register expansion is implemented, CI-verified and locally accepted. The Node.js 48-point acquisition expansion and equipment-centred AHU HMI have been merged into `main` and locally accepted.
+- **Milestone 2 — Canonical equipment model and database design:** the seven YAML equipment templates, validation tooling, PostgreSQL DDL design and generated seed SQL are staged for review. Database execution, historian integration and protocol-address configuration remain deferred until the model is finalized and a separate implementation stage is authorized. Any future migration must preserve existing Milestone 1 history and must not alter the separate `building_irrigation` database.
 
 ### Run the integrated virtual AHU/DDC and Modbus TCP lab
 
@@ -84,7 +84,7 @@ The test starts a local server at `127.0.0.1:5020`, connects a client using Unit
 | Full-block invalid SAT | Raw value and its non-GOOD quality remain readable |
 | Recovery | A new good sample restores GOOD quality and legacy readability |
 
-The Unit ID 1 setting preserves the existing Node-RED client configuration. The existing Node-RED flow continues to read only FC04 offset 0, quantity 1, so its address, scaling and historian unit remain unchanged. The Node.js backend now reads the full 48-register block; its expanded acquisition and HMI are awaiting local acceptance. Node-RED continues to read only the legacy SAT register. The exception-2 response for an unavailable legacy measurement is a deliberate behavior of this simulator, not a universal Modbus convention for sensor quality.
+The Unit ID 1 setting preserves the existing Node-RED client configuration. The existing Node-RED flow continues to read only FC04 offset 0, quantity 1, so its address, scaling and historian unit remain unchanged. The Node.js backend now reads the full 48-register block and streams decoded point values and quality to the equipment-centred browser HMI. Node-RED continues to read only the legacy SAT register. The exception-2 response for an unavailable legacy measurement is a deliberate behavior of this simulator, not a universal Modbus convention for sensor quality.
 
 ### Stage 5 — integrated AHU/Modbus/historian verification
 
@@ -94,9 +94,9 @@ The permanent `test_modbus_tcp.py` regression test previously passed its end-to-
 
 ### Stage 6 — Node.js Modbus TCP SCADA acquisition
 
-The Node.js browser SCADA backend acts as a Modbus TCP client for AHU-101 supply-air temperature using FC04, Unit ID 1, offset 0, quantity 1. It converts the UINT16 °F × 10 value to °F and streams acquired data to the browser through Server-Sent Events. The temporary JSON child-process bridge has been removed from the Node.js SCADA runtime.
+The Node.js browser SCADA backend acts as a read-only Modbus TCP client for AHU-101. It reads FC04, Unit ID 1, offset 0, quantity 48; decodes the 24 process/controller points and their companion quality codes; and streams normalized telemetry to the browser through Server-Sent Events. The temporary JSON child-process bridge has been removed from the Node.js SCADA runtime.
 
-The HMI displays Modbus connection state, last successful acquisition, point quality and the raw register value. The Python Modbus server is being expanded to 48 registers in this milestone; the Node.js backend still reads only the original SAT point. The Node.js client has a permanent mock-server regression test at `scada/test_modbus_tcp_client.js`. Expanding Node.js acquisition and the browser HMI to consume the full register block is the next milestone. See `scada/README.md` for the two-terminal run procedure.
+The HMI displays Modbus connection state, acquisition freshness, equipment-centred AHU process graphic, live point values, quality, status and the 24-point table. Regression tests cover the Modbus TCP client and register decoder. The browser does not communicate with Modbus directly; it receives telemetry from the Node.js backend. See `scada/README.md` for the two-terminal run procedure.
 
 ## Eight learning phases
 
@@ -144,6 +144,6 @@ Read [Phase 1 — Common Equipment/Object Model](docs/01-common-object-model/REA
 
 ## Project status
 
-**Python AHU/DDC 48-register expansion: locally accepted and CI-verified. Node.js 48-point SCADA integration: implemented on a feature branch and awaiting local acceptance.** VAV terminal integration, historical trends and expanded alarm/event views remain future work. Supervisory Modbus writes are not implemented.
+**Python AHU/DDC 48-register expansion: locally accepted and CI-verified. Node.js 48-point SCADA integration and equipment-centred AHU HMI: merged into `main` and locally accepted.** VAV terminal integration, historical trends and expanded alarm/event views remain future work. Supervisory Modbus writes are not implemented.
 
 The canonical model and initial HVAC register map are teaching drafts. Register mapping, instrument selections and executable simulator behavior will be validated as the hands-on labs and engineering documents are reviewed and implemented.
