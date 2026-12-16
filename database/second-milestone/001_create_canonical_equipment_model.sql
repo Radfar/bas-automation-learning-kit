@@ -1,99 +1,215 @@
--- Milestone 2: canonical equipment, point definitions and protocol mappings
+-- Milestone 2: canonical equipment model, point definitions and protocol mappings
 -- Target database: automation_platform
 -- PostgreSQL 18+
 --
--- Safe migration notes:
---   * Run this against automation_platform, not building_irrigation.
---   * Existing point_history rows are preserved.
---   * point_history.point_id is initially nullable; existing AHU-101 records
---     are backfilled where a matching canonical point exists.
---   * Protocol-specific encoding/scaling belongs in protocol_mapping.properties.
+-- DESIGN DRAFT ONLY. Do not execute against automation_platform.
+--
+-- This migration creates the canonical schema only. YAML-derived model, variant,
+-- equipment and point seed data will be generated and reviewed separately.
+-- Protocol wire representation/scaling belongs in protocol_mapping.properties.
+--
+-- Historian integration is deliberately excluded. The existing
+-- public.point_history schema and its real column names must be inspected before
+-- any ALTER, foreign key, index, or backfill is proposed.
 
 BEGIN;
 
+CREATE TABLE IF NOT EXISTS public.equipment_model (
+    model_id          VARCHAR(60) NOT NULL,
+    model_version     VARCHAR(20) NOT NULL,
+    display_name      VARCHAR(120) NOT NULL,
+    domain            JSONB NOT NULL,
+    description       TEXT NOT NULL,
+    source_path       VARCHAR(255) NOT NULL,
+    is_active         BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT pk_equipment_model PRIMARY KEY (model_id, model_version),
+    CONSTRAINT ck_equipment_model_domain_array
+        CHECK (jsonb_typeof(domain) = 'array')
+);
+
+CREATE TABLE IF NOT EXISTS public.equipment_model_variant (
+    model_id          VARCHAR(60) NOT NULL,
+    model_version     VARCHAR(20) NOT NULL,
+    variant_key       VARCHAR(60) NOT NULL,
+    description       TEXT,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT pk_equipment_model_variant
+        PRIMARY KEY (model_id, model_version, variant_key),
+    CONSTRAINT fk_equipment_model_variant_model
+        FOREIGN KEY (model_id, model_version)
+        REFERENCES public.equipment_model(model_id, model_version)
+        ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+-- Records base points excluded when a particular model variant is selected.
+CREATE TABLE IF NOT EXISTS public.equipment_model_variant_exclusion (
+    model_id          VARCHAR(60) NOT NULL,
+    model_version     VARCHAR(20) NOT NULL,
+    variant_key       VARCHAR(60) NOT NULL,
+    point_name        VARCHAR(100) NOT NULL,
+
+    CONSTRAINT pk_equipment_model_variant_exclusion
+        PRIMARY KEY (model_id, model_version, variant_key, point_name),
+    CONSTRAINT fk_model_variant_exclusion_variant
+        FOREIGN KEY (model_id, model_version, variant_key)
+        REFERENCES public.equipment_model_variant(model_id, model_version, variant_key)
+        ON UPDATE CASCADE ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS public.equipment (
-    equipment_id       VARCHAR(50) PRIMARY KEY,
-    equipment_type     VARCHAR(40) NOT NULL,
-    display_name       VARCHAR(120) NOT NULL,
-    description        TEXT,
-    location            VARCHAR(160),
-    is_active           BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    equipment_id      VARCHAR(50) PRIMARY KEY,
+    equipment_type    VARCHAR(40) NOT NULL,
+    model_id          VARCHAR(60) NOT NULL,
+    model_version     VARCHAR(20) NOT NULL,
+    selected_variant  VARCHAR(60),
+    display_name      VARCHAR(120) NOT NULL,
+    description       TEXT,
+    location          VARCHAR(160),
+    is_active         BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
     CONSTRAINT ck_equipment_type CHECK (
         equipment_type IN (
             'PUMP', 'VFD', 'VALVE', 'TANK',
             'AHU', 'VAV', 'ENERGY_METER'
         )
-    )
+    ),
+    CONSTRAINT uq_equipment_model_reference
+        UNIQUE (equipment_id, model_id, model_version),
+    CONSTRAINT fk_equipment_model
+        FOREIGN KEY (model_id, model_version)
+        REFERENCES public.equipment_model(model_id, model_version)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_equipment_selected_variant
+        FOREIGN KEY (model_id, model_version, selected_variant)
+        REFERENCES public.equipment_model_variant(model_id, model_version, variant_key)
+        ON UPDATE CASCADE ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS public.point_definition (
-    point_id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    equipment_id        VARCHAR(50) NOT NULL
-                        REFERENCES public.equipment(equipment_id)
-                        ON UPDATE CASCADE ON DELETE RESTRICT,
-    point_name          VARCHAR(100) NOT NULL,
-    display_name        VARCHAR(120) NOT NULL,
-    point_class         VARCHAR(20) NOT NULL,
-    data_type           VARCHAR(20) NOT NULL,
-    unit                VARCHAR(30),
-    access_mode         VARCHAR(20) NOT NULL DEFAULT 'READ_ONLY',
-    command_behavior    VARCHAR(20),
-    description         TEXT,
-    is_active           BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    point_id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    equipment_id         VARCHAR(50) NOT NULL,
+    model_id             VARCHAR(60) NOT NULL,
+    model_version        VARCHAR(20) NOT NULL,
+    point_name           VARCHAR(100) NOT NULL,
+    display_name         VARCHAR(120) NOT NULL,
 
-    CONSTRAINT uq_point_equipment_name UNIQUE (equipment_id, point_name),
-    CONSTRAINT ck_point_class CHECK (
-        point_class IN ('MEASUREMENT', 'SETPOINT', 'COMMAND', 'STATUS', 'ALARM')
-    ),
-    CONSTRAINT ck_point_data_type CHECK (
-        data_type IN (
-            'BOOLEAN', 'INT16', 'UINT16', 'INT32', 'UINT32',
-            'FLOAT32', 'FLOAT64', 'STRING', 'ENUM'
+    -- Canonical, protocol-neutral point semantics.
+    category             VARCHAR(30) NOT NULL,
+    semantic_data_type   VARCHAR(20) NOT NULL,
+    unit                 VARCHAR(40),
+    direction            VARCHAR(12) NOT NULL,
+    access_scope         VARCHAR(24) NOT NULL,
+    command_behavior     VARCHAR(20) NOT NULL DEFAULT 'not_applicable',
+    is_required          BOOLEAN NOT NULL,
+    range_min            NUMERIC,
+    range_max            NUMERIC,
+    enum_values          JSONB,
+    variant_key          VARCHAR(60),
+    description          TEXT NOT NULL,
+
+    is_active            BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT fk_point_equipment_model
+        FOREIGN KEY (equipment_id, model_id, model_version)
+        REFERENCES public.equipment(equipment_id, model_id, model_version)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_point_variant
+        FOREIGN KEY (model_id, model_version, variant_key)
+        REFERENCES public.equipment_model_variant(model_id, model_version, variant_key)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+
+    CONSTRAINT uq_point_equipment_name_variant
+        UNIQUE NULLS NOT DISTINCT (equipment_id, point_name, variant_key),
+
+    CONSTRAINT ck_point_category CHECK (
+        category IN (
+            'command', 'mode', 'setpoint', 'controller_output',
+            'status', 'measurement', 'alarm'
         )
     ),
-    CONSTRAINT ck_point_access_mode CHECK (
-        access_mode IN ('READ_ONLY', 'WRITE_ONLY', 'READ_WRITE')
+    CONSTRAINT ck_point_semantic_data_type CHECK (
+        semantic_data_type IN (
+            'boolean', 'real', 'enum', 'string', 'timestamp', 'integer'
+        )
+    ),
+    CONSTRAINT ck_point_direction CHECK (
+        direction IN ('read', 'write', 'read_write')
+    ),
+    CONSTRAINT ck_point_access_scope CHECK (
+        access_scope IN ('supervisory', 'controller_internal', 'local_input')
     ),
     CONSTRAINT ck_point_command_behavior CHECK (
-        command_behavior IS NULL OR
-        command_behavior IN ('MAINTAINED', 'MOMENTARY', 'PULSE')
+        command_behavior IN ('maintained', 'momentary', 'not_applicable')
     ),
-    CONSTRAINT ck_command_behavior_usage CHECK (
-        point_class = 'COMMAND' OR command_behavior IS NULL
+    CONSTRAINT ck_point_command_semantics CHECK (
+        (category = 'command'
+            AND command_behavior IN ('maintained', 'momentary'))
+        OR
+        (category = 'controller_output'
+            AND command_behavior IN ('maintained', 'not_applicable'))
+        OR
+        (category NOT IN ('command', 'controller_output')
+            AND command_behavior = 'not_applicable')
+    ),
+    CONSTRAINT ck_point_supervisory_direction CHECK (
+        access_scope = 'supervisory' OR direction = 'read'
+    ),
+    CONSTRAINT ck_point_range_type CHECK (
+        (range_min IS NULL AND range_max IS NULL)
+        OR semantic_data_type IN ('real', 'integer')
+    ),
+    CONSTRAINT ck_point_range_order CHECK (
+        range_min IS NULL OR range_max IS NULL OR range_min <= range_max
+    ),
+    CONSTRAINT ck_point_enum_values CHECK (
+        enum_values IS NULL OR
+        (semantic_data_type = 'enum' AND jsonb_typeof(enum_values) = 'array')
+    ),
+    CONSTRAINT ck_point_enum_values_required CHECK (
+        semantic_data_type <> 'enum' OR enum_values IS NOT NULL
     )
 );
 
 CREATE INDEX IF NOT EXISTS idx_point_definition_equipment
     ON public.point_definition (equipment_id);
 
+CREATE INDEX IF NOT EXISTS idx_point_definition_model_variant
+    ON public.point_definition (model_id, model_version, variant_key);
+
 CREATE TABLE IF NOT EXISTS public.protocol_mapping (
-    mapping_id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    point_id            BIGINT NOT NULL
-                        REFERENCES public.point_definition(point_id)
-                        ON UPDATE CASCADE ON DELETE CASCADE,
-    protocol            VARCHAR(30) NOT NULL,
-    endpoint_id         VARCHAR(100),
-    address_type        VARCHAR(40) NOT NULL,
-    address             VARCHAR(255) NOT NULL,
-    properties          JSONB NOT NULL DEFAULT '{}'::JSONB,
-    is_active           BOOLEAN NOT NULL DEFAULT TRUE,
-    description         TEXT,
-    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    mapping_id       BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    point_id         BIGINT NOT NULL
+                     REFERENCES public.point_definition(point_id)
+                     ON UPDATE CASCADE ON DELETE CASCADE,
+    protocol         VARCHAR(30) NOT NULL,
+    endpoint_id      VARCHAR(100),
+    address_type     VARCHAR(40) NOT NULL,
+    address          VARCHAR(255) NOT NULL,
+    properties       JSONB NOT NULL DEFAULT '{}'::JSONB,
+    is_active        BOOLEAN NOT NULL DEFAULT TRUE,
+    description      TEXT,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
     CONSTRAINT ck_protocol_name CHECK (
         protocol IN (
             'MODBUS_TCP', 'MODBUS_RTU',
-            'BACNET_IP', 'BACNET_MSTP',
+            'BACNET_IP', 'BACNET_MSTP', 'BACNET_SC',
+            'KNX_IP', 'KNX_TP',
             'ETHERNET_IP', 'OPC_UA', 'MQTT_SPARKPLUG_B'
         )
     ),
     CONSTRAINT uq_protocol_mapping
-        UNIQUE (point_id, protocol, endpoint_id, address_type, address)
+        UNIQUE NULLS NOT DISTINCT
+        (point_id, protocol, endpoint_id, address_type, address)
 );
 
 CREATE INDEX IF NOT EXISTS idx_protocol_mapping_point
@@ -102,163 +218,32 @@ CREATE INDEX IF NOT EXISTS idx_protocol_mapping_point
 CREATE INDEX IF NOT EXISTS idx_protocol_mapping_protocol_endpoint
     ON public.protocol_mapping (protocol, endpoint_id);
 
--- Extend the existing historian without deleting or rewriting its records.
-ALTER TABLE public.point_history
-    ADD COLUMN IF NOT EXISTS point_id BIGINT;
-
-DO $$
-BEGIN
-    IF NOT EXISTS (
+-- Effective point view: base points remain applicable unless excluded by the
+-- equipment's selected variant; variant-specific points apply only to that
+-- selected variant. This keeps both the full model definition and the selected
+-- equipment configuration queryable.
+CREATE OR REPLACE VIEW public.effective_point_definition AS
+SELECT pd.*
+FROM public.point_definition AS pd
+JOIN public.equipment AS e
+  ON e.equipment_id = pd.equipment_id
+WHERE
+    (pd.variant_key IS NULL OR pd.variant_key = e.selected_variant)
+    AND NOT EXISTS (
         SELECT 1
-        FROM pg_constraint
-        WHERE conname = 'fk_point_history_point_definition'
-          AND conrelid = 'public.point_history'::regclass
-    ) THEN
-        ALTER TABLE public.point_history
-            ADD CONSTRAINT fk_point_history_point_definition
-            FOREIGN KEY (point_id)
-            REFERENCES public.point_definition(point_id)
-            ON UPDATE CASCADE
-            ON DELETE RESTRICT;
-    END IF;
-END $$;
-
--- Initial equipment library.
-INSERT INTO public.equipment
-    (equipment_id, equipment_type, display_name, description)
-VALUES
-    ('P-101',   'PUMP',        'Pump P-101',          'Centrifugal or process pump model.'),
-    ('VFD-101', 'VFD',         'VFD-101',             'Variable-frequency drive model.'),
-    ('VLV-101', 'VALVE',       'Valve VLV-101',       'Modulating or on/off valve model.'),
-    ('T-101',   'TANK',        'Tank T-101',          'Process or storage tank model.'),
-    ('AHU-101', 'AHU',         'AHU-101',             'Air handling unit model.'),
-    ('VAV-101', 'VAV',         'VAV-101',             'Variable air volume terminal unit model.'),
-    ('EM-101',  'ENERGY_METER','Energy Meter EM-101', 'Electrical energy meter model.')
-ON CONFLICT (equipment_id) DO UPDATE SET
-    equipment_type = EXCLUDED.equipment_type,
-    display_name = EXCLUDED.display_name,
-    description = EXCLUDED.description,
-    updated_at = NOW();
-
--- Starter canonical point library. Units are explicit engineering units;
--- raw protocol scaling and encoding are deliberately kept in protocol_mapping.
-INSERT INTO public.point_definition
-    (equipment_id, point_name, display_name, point_class, data_type, unit,
-     access_mode, command_behavior, description)
-VALUES
-    -- Pump P-101
-    ('P-101','run_command','Run Command','COMMAND','BOOLEAN',NULL,'READ_WRITE','MAINTAINED','Maintained pump run request.'),
-    ('P-101','run_feedback','Run Feedback','STATUS','BOOLEAN',NULL,'READ_ONLY',NULL,'Actual run status feedback.'),
-    ('P-101','fault','Fault','ALARM','BOOLEAN',NULL,'READ_ONLY',NULL,'Pump fault indication.'),
-    ('P-101','flow_rate','Flow Rate','MEASUREMENT','FLOAT32','L/min','READ_ONLY',NULL,'Measured process flow rate.'),
-    ('P-101','discharge_pressure','Discharge Pressure','MEASUREMENT','FLOAT32','kPa','READ_ONLY',NULL,'Measured discharge pressure.'),
-
-    -- VFD-101
-    ('VFD-101','run_command','Run Command','COMMAND','BOOLEAN',NULL,'READ_WRITE','MAINTAINED','Drive run request.'),
-    ('VFD-101','frequency_setpoint','Frequency Setpoint','SETPOINT','FLOAT32','Hz','READ_WRITE',NULL,'Requested output frequency.'),
-    ('VFD-101','output_frequency','Output Frequency','MEASUREMENT','FLOAT32','Hz','READ_ONLY',NULL,'Actual output frequency.'),
-    ('VFD-101','motor_current','Motor Current','MEASUREMENT','FLOAT32','A','READ_ONLY',NULL,'Measured motor current.'),
-    ('VFD-101','drive_running','Drive Running','STATUS','BOOLEAN',NULL,'READ_ONLY',NULL,'Drive running status.'),
-    ('VFD-101','drive_fault','Drive Fault','ALARM','BOOLEAN',NULL,'READ_ONLY',NULL,'Drive fault status.'),
-
-    -- VLV-101
-    ('VLV-101','position_setpoint','Position Setpoint','SETPOINT','FLOAT32','percent','READ_WRITE',NULL,'Requested valve position.'),
-    ('VLV-101','position_feedback','Position Feedback','MEASUREMENT','FLOAT32','percent','READ_ONLY',NULL,'Measured valve position.'),
-    ('VLV-101','open_command','Open Command','COMMAND','BOOLEAN',NULL,'READ_WRITE','MAINTAINED','Open request for on/off valve applications.'),
-    ('VLV-101','closed_feedback','Closed Feedback','STATUS','BOOLEAN',NULL,'READ_ONLY',NULL,'Closed limit-switch feedback.'),
-
-    -- T-101
-    ('T-101','level','Level','MEASUREMENT','FLOAT32','percent','READ_ONLY',NULL,'Measured tank level.'),
-    ('T-101','level_setpoint','Level Setpoint','SETPOINT','FLOAT32','percent','READ_WRITE',NULL,'Target tank level.'),
-    ('T-101','high_level_alarm','High Level Alarm','ALARM','BOOLEAN',NULL,'READ_ONLY',NULL,'High-level alarm state.'),
-    ('T-101','low_level_alarm','Low Level Alarm','ALARM','BOOLEAN',NULL,'READ_ONLY',NULL,'Low-level alarm state.'),
-
-    -- AHU-101 (HVAC convention: degF, CFM and in. w.c.)
-    ('AHU-101','supply_air_temperature','Supply Air Temperature','MEASUREMENT','FLOAT32','degF','READ_ONLY',NULL,'Measured supply-air temperature.'),
-    ('AHU-101','supply_air_temperature_setpoint','Supply Air Temperature Setpoint','SETPOINT','FLOAT32','degF','READ_WRITE',NULL,'Supervisory supply-air temperature setpoint.'),
-    ('AHU-101','supply_fan_run_command','Supply Fan Run Command','COMMAND','BOOLEAN',NULL,'READ_WRITE','MAINTAINED','Maintained supply-fan run request.'),
-    ('AHU-101','supply_fan_run_feedback','Supply Fan Run Feedback','STATUS','BOOLEAN',NULL,'READ_ONLY',NULL,'Actual supply-fan run status.'),
-    ('AHU-101','supply_fan_speed','Supply Fan Speed','MEASUREMENT','FLOAT32','percent','READ_ONLY',NULL,'Measured supply-fan speed.'),
-    ('AHU-101','filter_differential_pressure','Filter Differential Pressure','MEASUREMENT','FLOAT32','in_wg','READ_ONLY',NULL,'Differential pressure across filter.'),
-    ('AHU-101','cooling_valve_position','Cooling Valve Position','MEASUREMENT','FLOAT32','percent','READ_ONLY',NULL,'Cooling-coil valve position feedback.'),
-
-    -- VAV-101
-    ('VAV-101','airflow_setpoint','Airflow Setpoint','SETPOINT','FLOAT32','CFM','READ_WRITE',NULL,'Zone airflow target; local DDC performs the fast airflow loop.'),
-    ('VAV-101','airflow_feedback','Airflow Feedback','MEASUREMENT','FLOAT32','CFM','READ_ONLY',NULL,'Measured VAV airflow.'),
-    ('VAV-101','damper_position_setpoint','Damper Position Setpoint','SETPOINT','FLOAT32','percent','READ_WRITE',NULL,'Requested damper position where exposed by the controller.'),
-    ('VAV-101','damper_position_feedback','Damper Position Feedback','MEASUREMENT','FLOAT32','percent','READ_ONLY',NULL,'Measured damper position.'),
-    ('VAV-101','zone_temperature','Zone Temperature','MEASUREMENT','FLOAT32','degF','READ_ONLY',NULL,'Measured zone temperature.'),
-    ('VAV-101','zone_temperature_setpoint','Zone Temperature Setpoint','SETPOINT','FLOAT32','degF','READ_WRITE',NULL,'Zone temperature target.'),
-    ('VAV-101','reheat_valve_position_setpoint','Reheat Valve Position Setpoint','SETPOINT','FLOAT32','percent','READ_WRITE',NULL,'Requested reheat valve position.'),
-    ('VAV-101','reheat_valve_position_feedback','Reheat Valve Position Feedback','MEASUREMENT','FLOAT32','percent','READ_ONLY',NULL,'Measured reheat valve position.'),
-    ('VAV-101','occupied','Occupied','STATUS','BOOLEAN',NULL,'READ_ONLY',NULL,'Occupancy state.'),
-    ('VAV-101','low_airflow_alarm','Low Airflow Alarm','ALARM','BOOLEAN',NULL,'READ_ONLY',NULL,'Low airflow alarm.'),
-    ('VAV-101','high_temperature_alarm','High Temperature Alarm','ALARM','BOOLEAN',NULL,'READ_ONLY',NULL,'High zone temperature alarm.'),
-    ('VAV-101','low_temperature_alarm','Low Temperature Alarm','ALARM','BOOLEAN',NULL,'READ_ONLY',NULL,'Low zone temperature alarm.'),
-
-    -- EM-101
-    ('EM-101','voltage','Voltage','MEASUREMENT','FLOAT32','V','READ_ONLY',NULL,'Measured electrical voltage.'),
-    ('EM-101','current','Current','MEASUREMENT','FLOAT32','A','READ_ONLY',NULL,'Measured electrical current.'),
-    ('EM-101','active_power','Active Power','MEASUREMENT','FLOAT32','kW','READ_ONLY',NULL,'Measured active power.'),
-    ('EM-101','power_factor','Power Factor','MEASUREMENT','FLOAT32','1','READ_ONLY',NULL,'Measured power factor.'),
-    ('EM-101','energy_import','Imported Energy','MEASUREMENT','FLOAT64','kWh','READ_ONLY',NULL,'Cumulative imported active energy.')
-ON CONFLICT (equipment_id, point_name) DO UPDATE SET
-    display_name = EXCLUDED.display_name,
-    point_class = EXCLUDED.point_class,
-    data_type = EXCLUDED.data_type,
-    unit = EXCLUDED.unit,
-    access_mode = EXCLUDED.access_mode,
-    command_behavior = EXCLUDED.command_behavior,
-    description = EXCLUDED.description,
-    updated_at = NOW();
-
--- Preserve the working Milestone 1 Modbus TCP acquisition mapping.
--- Address "0" is the zero-based Input Register offset for reference 30001.
-INSERT INTO public.protocol_mapping
-    (point_id, protocol, endpoint_id, address_type, address, properties, description)
-SELECT
-    pd.point_id,
-    'MODBUS_TCP',
-    'AHU-101-MODBUS-TCP',
-    'INPUT_REGISTER',
-    '0',
-    '{"function_code":4,"unit_id":1,"register_reference":30001,
-      "register_offset":0,"wire_type":"UINT16","scale_factor":0.1,
-      "raw_unit":"0.1 degF"}'::JSONB,
-    'Milestone 1 Python Modbus TCP simulator; FC04, one input register.'
-FROM public.point_definition AS pd
-WHERE pd.equipment_id = 'AHU-101'
-  AND pd.point_name = 'supply_air_temperature'
-ON CONFLICT (point_id, protocol, endpoint_id, address_type, address)
-DO UPDATE SET
-    properties = EXCLUDED.properties,
-    description = EXCLUDED.description,
-    is_active = TRUE,
-    updated_at = NOW();
-
--- Backfill the new FK for existing historian rows; no rows are deleted.
-UPDATE public.point_history AS h
-SET point_id = pd.point_id
-FROM public.point_definition AS pd
-WHERE h.point_id IS NULL
-  AND h.equipment_id = pd.equipment_id
-  AND h.point_name = pd.point_name;
-
-CREATE INDEX IF NOT EXISTS idx_point_history_point_time
-    ON public.point_history (point_id, recorded_at DESC)
-    WHERE point_id IS NOT NULL;
+        FROM public.equipment_model_variant_exclusion AS x
+        WHERE x.model_id = e.model_id
+          AND x.model_version = e.model_version
+          AND x.variant_key = e.selected_variant
+          AND x.point_name = pd.point_name
+    );
 
 COMMIT;
 
--- Verification queries (run after the migration):
--- SELECT equipment_type, COUNT(*) FROM public.equipment GROUP BY equipment_type ORDER BY equipment_type;
--- SELECT e.equipment_id, e.display_name, COUNT(pd.point_id) AS point_count
--- FROM public.equipment e LEFT JOIN public.point_definition pd USING (equipment_id)
--- GROUP BY e.equipment_id, e.display_name ORDER BY e.equipment_id;
--- SELECT COUNT(*) AS total_history_rows,
---        COUNT(point_id) AS linked_history_rows,
---        COUNT(*) - COUNT(point_id) AS unlinked_history_rows
--- FROM public.point_history;
--- SELECT pd.equipment_id, pd.point_name, pm.protocol, pm.address_type, pm.address, pm.properties
--- FROM public.protocol_mapping pm
--- JOIN public.point_definition pd USING (point_id);
+-- YAML-derived model, variant, exclusion, equipment and point seed data will be
+-- supplied by a separate reviewed seed-generation step. Protocol mappings will
+-- also be seeded separately so wire encodings never leak into point semantics.
+--
+-- Historian integration is a later, separately reviewed migration. Do not add
+-- point_id to public.point_history until its actual schema, keys, timestamp and
+-- value representation have been inspected and a deterministic mapping agreed.
