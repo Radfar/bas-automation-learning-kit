@@ -70,6 +70,21 @@ def load_models(models_dir: Path) -> list[tuple[Path, dict[str, Any]]]:
     return models
 
 
+def resolve_instance_points(
+    model: dict[str, Any], selected_variant: str | None
+) -> list[dict[str, Any]]:
+    """Return only base and selected-variant points applicable to one instance."""
+    excluded_names = set(model.get("variant_excludes", {}).get(selected_variant, []))
+    instance_points = [
+        point
+        for point in model.get("points", [])
+        if point["name"] not in excluded_names
+    ]
+    if selected_variant is not None:
+        instance_points.extend(model.get("variant_points", {}).get(selected_variant, []))
+    return instance_points
+
+
 def render_seed(models: list[tuple[Path, dict[str, Any]]]) -> str:
     lines = [
         "-- Generated from models/equipment/*.yaml by scripts/generate_equipment_model_seed.py",
@@ -205,7 +220,10 @@ def render_seed(models: list[tuple[Path, dict[str, Any]]]) -> str:
             "",
         ])
 
-        for _, point in all_points:
+        # Bind only the points that apply to this example instance's selected variant.
+        # All model and variant definitions are still seeded above.
+        instance_points = resolve_instance_points(model, selected_variant)
+        for point in instance_points:
             lines.extend([
                 "INSERT INTO public.equipment_point (equipment_id, model_id, model_version, point_id)",
                 "SELECT "
