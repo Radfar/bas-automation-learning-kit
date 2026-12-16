@@ -34,7 +34,7 @@ The revised Milestone 2 schema now supports the canonical contract directly. The
 
 ### Equipment registry
 
-The equipment registry stores the instance ID, equipment type, model ID/version, selected variant, display name, description, location and active state. The model registry stores the model identity, version, domain, description and source YAML path. Model variants and their excluded base points are represented separately.
+The equipment registry stores the instance ID, equipment type, model ID/version, selected variant, display name, description, location and active state. The model registry stores the model identity, version, domain, description and source YAML path. Model variants and their excluded base points are represented separately. The variant registry records a default variant when the YAML model declares one (for example, the valve model's `modulating` default) and permits one default per model version.
 
 ### Point definition
 
@@ -49,7 +49,7 @@ The point-definition table should include, at minimum:
 - command behavior, required/optional flag, optional numeric range and enum values;
 - variant applicability, description and active/version metadata.
 
-The revised DDL also defines an `effective_point_definition` view. It returns base points not excluded by the selected variant plus points belonging to that selected variant.
+The revised DDL also defines an `effective_point_definition` view. It returns base points not excluded by the selected variant plus points belonging to that selected variant. Variant seed generation must include both variants declared by `variant_points` and a top-level default `variant`, when present.
 
 Do not store Modbus register encoding in the canonical point definition. For example, a canonical `real` temperature can be represented by a UINT16 scaled register, a signed integer, a BACnet REAL property or an OPC UA Float depending on the target device and protocol mapping.
 
@@ -162,4 +162,4 @@ The migration must remain transactional where possible, additive, idempotent and
 
 The first equipment-reconciliation pass is complete on the feature branch. All seven YAML templates were inspected. The VAV template now treats the temporary-occupancy pushbutton as a read-only local input and gives hot-water-reheat variant points explicit required/optional metadata. The valve template now defines the two-position variant by excluding modulating-only points and adding maintained open/close requests and local limit-switch inputs. The canonical data-model and equipment-overview documents describe these conventions.
 
-No per-equipment Markdown pages currently exist in the repository; the shared documents are the authoritative explanatory layer. A JSON Schema now defines the YAML structure and a Python validator checks schema and engineering-semantic rules, with unit tests for the seven templates and common failure cases. The validator and tests have been committed; local execution results have not yet been supplied in this session. The Milestone 2 SQL DDL has now been revised to represent canonical metadata, model variants and protocol mappings. The former hand-written point seed was removed so it cannot drift from YAML. The migration contains no historian ALTER, foreign key, backfill or index operation. It has not been executed, and no database was accessed. The next task is to generate and review seed data from the seven YAML models, then seed protocol mappings separately.
+No per-equipment Markdown pages currently exist in the repository; the shared documents are the authoritative explanatory layer. A JSON Schema now defines the YAML structure and a Python validator checks schema and engineering-semantic rules, with unit tests for the seven templates and common failure cases. The validator and tests have been committed; local execution results have not yet been supplied in this session. The Milestone 2 SQL DDL has now been revised to represent canonical metadata, model variants (including a declared default variant) and protocol mappings. The former hand-written point seed was removed so it cannot drift from YAML. The migration contains no historian ALTER, foreign key, backfill or index operation. It has not been executed, and no database was accessed. The next task is to generate and review seed data from the seven YAML models, then seed protocol mappings separately.
