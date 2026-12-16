@@ -153,7 +153,7 @@ The migration must remain transactional where possible, additive, idempotent and
 3. Define a machine-readable schema for YAML validation. **Completed:** JSON Schema, Python validator and unit tests added.
 4. Run the validator and unit tests locally; resolve any model errors before deriving SQL seed data.
 5. **Completed as a draft:** revise the Milestone 2 DDL to match the canonical model and separate historian integration.
-6. Generate and review YAML-derived model/point seed data and independent protocol mappings.
+6. Generate and review YAML-derived model, point, variant, example-instance and relationship seed SQL; configure protocol mappings later from verified device/controller address plans.
 7. Inspect historian schema only after explicit authorization or user-provided schema details.
 8. Test the DDL and seed data against a disposable PostgreSQL database.
 9. Only after project maturation, explicit review and explicit authorization, plan implementation in the selected learning database. Confirm the database name at that stage.
