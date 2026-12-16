@@ -51,6 +51,24 @@ class EquipmentModelValidationTests(unittest.TestCase):
         errors = validate_document(document, SCHEMA, "valve.yaml")
         self.assertTrue(any("is not defined in the base points" in error for error in errors))
 
+    def test_variant_point_names_must_be_unique_across_variants(self):
+        document = load_yaml_file(ROOT / "models" / "equipment" / "vav.yaml")
+        document = copy.deepcopy(document)
+        duplicate = copy.deepcopy(document["variant_points"]["hot_water_reheat"][0])
+        duplicate["name"] = "reheat_valve_output_command"
+        document["variant_points"]["electric_reheat"] = [duplicate]
+
+        errors = validate_document(document, SCHEMA, "vav.yaml")
+        self.assertTrue(any("point names must be unique across a model version" in error for error in errors))
+
+    def test_default_variant_must_be_declared(self):
+        document = load_yaml_file(ROOT / "models" / "equipment" / "valve.yaml")
+        document = copy.deepcopy(document)
+        document["variant"] = "unknown_variant"
+
+        errors = validate_document(document, SCHEMA, "valve.yaml")
+        self.assertTrue(any("has no variant point/exclusion definition" in error for error in errors))
+
     def test_duplicate_yaml_mapping_keys_are_rejected(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / "duplicate.yaml"
