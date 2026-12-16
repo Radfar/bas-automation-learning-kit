@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS public.equipment_model_variant (
     model_version     VARCHAR(20) NOT NULL,
     variant_key       VARCHAR(60) NOT NULL,
     description       TEXT,
+    is_default        BOOLEAN NOT NULL DEFAULT FALSE,
     created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
     CONSTRAINT pk_equipment_model_variant
@@ -44,6 +45,10 @@ CREATE TABLE IF NOT EXISTS public.equipment_model_variant (
         REFERENCES public.equipment_model(model_id, model_version)
         ON UPDATE CASCADE ON DELETE RESTRICT
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_equipment_model_one_default_variant
+    ON public.equipment_model_variant (model_id, model_version)
+    WHERE is_default = TRUE;
 
 -- Records base points excluded when a particular model variant is selected.
 CREATE TABLE IF NOT EXISTS public.equipment_model_variant_exclusion (
