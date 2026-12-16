@@ -30,7 +30,7 @@ The YAML variant convention is additive plus exclusion-based: `variant_points` a
 
 ## 2. Database schema requirements
 
-The revised Milestone 2 schema now supports the canonical contract directly. The SQL file is DDL-only; model, variant, equipment and point seed data will be derived from YAML in a separate reviewed step.
+The revised Milestone 2 schema separates reusable YAML model definitions from equipment instances. The DDL is staged only; a separate generator creates reviewable SQL seed data from the YAML source files. Neither file is executed against PostgreSQL at this stage.
 
 ### Equipment registry
 
@@ -38,10 +38,10 @@ The equipment registry stores the instance ID, equipment type, model ID/version,
 
 ### Point definition
 
-The point-definition table should include, at minimum:
+The model-level point-definition table includes:
 
-- equipment instance foreign key;
-- stable point name and display name;
+- model ID and version foreign key;
+- stable point name;
 - category (`command`, `mode`, `setpoint`, `controller_output`, `status`, `measurement`, `alarm`);
 - canonical semantic data type (`boolean`, `real`, `enum`, `string`, `timestamp`, `integer`);
 - engineering unit;
@@ -49,13 +49,13 @@ The point-definition table should include, at minimum:
 - command behavior, required/optional flag, optional numeric range and enum values;
 - variant applicability, description and active/version metadata.
 
-The revised DDL also defines an `effective_point_definition` view. It returns base points not excluded by the selected variant plus points belonging to that selected variant. Variant seed generation must include both variants declared by `variant_points` and a top-level default `variant`, when present.
+The `equipment_point` table binds a reusable model point to an equipment instance and is the instance-level anchor for protocol mappings. The `effective_point_definition` view returns base points not excluded by the selected variant plus points belonging to that selected variant. The seed generator includes variants declared by `variant_points`, `variant_excludes`, and a top-level default `variant`, when present.
 
 Do not store Modbus register encoding in the canonical point definition. For example, a canonical `real` temperature can be represented by a UINT16 scaled register, a signed integer, a BACnet REAL property or an OPC UA Float depending on the target device and protocol mapping.
 
 ### Protocol mapping
 
-Protocol mapping must be a separate one-to-many relationship from a canonical point. It should carry:
+Protocol mapping is a separate one-to-many relationship from an equipment-point instance binding (not from the reusable model template). It should carry:
 
 - protocol and endpoint/device identity;
 - address type and address;
@@ -131,15 +131,15 @@ The database should not equate canonical `real` with a particular wire type such
 
 ## 6. Migration safety requirements
 
-The revised SQL migration remains a design draft and must not yet be run against `automation_platform`. It creates canonical model, variant, equipment, point-definition and protocol-mapping structures only.
+The revised SQL DDL and generated seed SQL are staging artifacts only. Do not execute them against any PostgreSQL database until the project reaches the database implementation stage and the user explicitly authorizes that stage. The design includes reusable model definitions, equipment instances, point bindings, model/instance relationships and protocol mappings.
 
 Before implementation:
 
 1. Inspect `public.point_history` in the target database and verify the actual columns and existing data.
 2. Agree the exact canonical point names for the current AHU historian point and its 48-register SCADA representation.
 3. Add all canonical metadata columns and constraints to the schema. **Completed in the revised DDL draft:** canonical categories/types, direction, access scope, command behavior, required status, ranges, enum values, variants and protocol mappings are represented separately.
-4. Generate model, variant, exclusion, equipment and point seed data from the seven YAML templates; do not hand-maintain a second point list.
-5. Seed protocol mappings independently from canonical definitions.
+4. Generate model, variant, exclusion, equipment, point-binding and model-relationship seed data from the YAML templates using `scripts/generate_equipment_model_seed.py`; do not hand-maintain a second point list.
+5. Configure protocol mappings independently for each equipment-point instance after the device/controller address plan is known. The generator intentionally does not invent protocol addresses.
 6. Inspect the actual historian schema before designing any historian foreign key or backfill. Backfill only deterministic matches and report unmatched rows without deleting or modifying them.
 7. Test the DDL and generated seeds on a disposable PostgreSQL database restored from a safe schema/data copy.
 8. Verify row counts, foreign keys, indexes, effective variant point sets, mappings and repeatability before considering any production-like database.
@@ -156,10 +156,10 @@ The migration must remain transactional where possible, additive, idempotent and
 6. Generate and review YAML-derived model/point seed data and independent protocol mappings.
 7. Inspect historian schema only after explicit authorization or user-provided schema details.
 8. Test the DDL and seed data against a disposable PostgreSQL database.
-9. Only after explicit review, plan any application to `automation_platform`.
+9. Only after project maturation, explicit review and explicit authorization, plan implementation in the selected learning database. Confirm the database name at that stage.
 
 ## 8. Current status
 
 The first equipment-reconciliation pass is complete on the feature branch. All seven YAML templates were inspected. The VAV template now treats the temporary-occupancy pushbutton as a read-only local input and gives hot-water-reheat variant points explicit required/optional metadata. The valve template now defines the two-position variant by excluding modulating-only points and adding maintained open/close requests and local limit-switch inputs. The canonical data-model and equipment-overview documents describe these conventions.
 
-No per-equipment Markdown pages currently exist in the repository; the shared documents are the authoritative explanatory layer. A JSON Schema now defines the YAML structure and a Python validator checks schema and engineering-semantic rules, with unit tests for the seven templates and common failure cases. The validator and tests have been committed; local execution results have not yet been supplied in this session. The Milestone 2 SQL DDL has now been revised to represent canonical metadata, model variants (including a declared default variant) and protocol mappings. The former hand-written point seed was removed so it cannot drift from YAML. The migration contains no historian ALTER, foreign key, backfill or index operation. It has not been executed, and no database was accessed. The next task is to generate and review seed data from the seven YAML models, then seed protocol mappings separately.
+No per-equipment Markdown pages currently exist in the repository; the shared documents are the authoritative explanatory layer. A JSON Schema now defines the YAML structure and a Python validator checks schema and engineering-semantic rules, with unit tests for the seven templates and common failure cases. The validator and tests have been committed; local execution results have not yet been supplied in this session. The Milestone 2 DDL has now been revised so point definitions belong to reusable model/version records rather than being duplicated per equipment instance. Equipment-point bindings connect model points to instances; model relationship declarations and actual instance relationships have separate tables; protocol mappings attach to equipment-point bindings. The seed generator creates reviewable SQL from all seven YAML templates, including model metadata, variants, point definitions, exclusions, example instances, point bindings and relationship declarations. It deliberately does not invent protocol addresses. The DDL and generated seed SQL are staging artifacts only: neither has been executed, no PostgreSQL database has been accessed, and the historian has not been changed. Protocol mapping configuration, disposable-database testing and any eventual database implementation remain later-stage work.
