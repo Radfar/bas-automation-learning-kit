@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from scripts.generate_equipment_model_seed import load_models, render_seed
+from scripts.generate_equipment_model_seed import load_models, render_seed, resolve_instance_points
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +23,40 @@ class EquipmentModelSeedGenerationTests(unittest.TestCase):
         self.assertIn("'modulating', NULL, TRUE", sql)
         self.assertNotIn("INSERT INTO public.protocol_mapping", sql)
         self.assertIn("COMMIT;", sql)
+
+    def test_instance_points_respect_selected_valve_variant(self):
+        models = load_models(ROOT / "models" / "equipment")
+        valve = next(model for _, model in models if model["model_id"] == "valve")
+
+        modulating_names = {
+            point["name"] for point in resolve_instance_points(valve, "modulating")
+        }
+        self.assertIn("position_setpoint", modulating_names)
+        self.assertIn("position_feedback", modulating_names)
+        self.assertNotIn("open_command", modulating_names)
+        self.assertNotIn("close_command", modulating_names)
+        self.assertNotIn("open_limit_status", modulating_names)
+
+        two_position_names = {
+            point["name"] for point in resolve_instance_points(valve, "two_position")
+        }
+        self.assertNotIn("position_setpoint", two_position_names)
+        self.assertNotIn("position_feedback", two_position_names)
+        self.assertIn("open_command", two_position_names)
+        self.assertIn("close_command", two_position_names)
+        self.assertIn("open_limit_status", two_position_names)
+
+    def test_instance_without_selected_variant_gets_base_points_only(self):
+        models = load_models(ROOT / "models" / "equipment")
+        vav = next(model for _, model in models if model["model_id"] == "vav")
+
+        point_names = {
+            point["name"] for point in resolve_instance_points(vav, None)
+        }
+        self.assertIn("zone_temperature_setpoint", point_names)
+        self.assertNotIn("reheat_valve_output_command", point_names)
+        self.assertNotIn("reheat_valve_position_feedback", point_names)
+        self.assertNotIn("discharge_air_temperature", point_names)
 
     def test_sql_text_escapes_single_quotes(self):
         model = {
