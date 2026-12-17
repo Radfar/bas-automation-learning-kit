@@ -2,9 +2,9 @@
   {
     "id": "ahu24_tab_2026",
     "type": "tab",
-    "label": "AHU-101 24-Point Historian (TEST)",
+    "label": "AHU-101 24-Point Historian",
     "disabled": true,
-    "info": "Disabled by default. This flow targets only the disposable bas_learning_test database. Configure credentials and test before enabling.",
+    "info": "Disabled by default. Targets the existing automation_platform.public.point_history table. Configure PostgreSQL credentials and verify the target before enabling.",
     "env": []
   },
   {
@@ -85,7 +85,7 @@
     "z": "ahu24_tab_2026",
     "name": "Insert AHU-101 snapshot (automation_platform)",
     "query": "",
-    "postgreSQLConfig": "ahu24_test_db_config",
+    "postgreSQLConfig": "ahu24_automation_db_config",
     "split": false,
     "rowsPerMsg": 1,
     "outputs": 1,
@@ -240,7 +240,7 @@
     "wires": []
   },
   {
-    "id": "ahu24_test_db_config",
+    "id": "ahu24_automation_db_config",
     "type": "postgreSQLConfig",
     "name": "Local PostgreSQL — automation_platform",
     "host": "127.0.0.1",
