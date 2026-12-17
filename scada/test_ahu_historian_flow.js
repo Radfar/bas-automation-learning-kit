@@ -165,7 +165,7 @@ test("releases the in-flight lock on database errors even when custom message me
   const flow = createFlowContext({
     ahu24_inflight_snapshot_id: "test-instance:630"
   });
-  const fn = vm.runInNewContext("(function (msg, flow) {\\n" + errorNode.func + "\\n})");
+  const fn = vm.runInNewContext("(function (msg, flow) {\n" + errorNode.func + "\n})");
   const msg = {
     error: { message: "password authentication failed for user postgres" }
     // Deliberately omit msg._ahu24 to simulate an error path that drops it.
