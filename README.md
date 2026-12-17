@@ -144,6 +144,6 @@ Read [Phase 1 — Common Equipment/Object Model](docs/01-common-object-model/REA
 
 ## Project status
 
-**Python AHU/DDC 48-register expansion: locally accepted and CI-verified. Node.js 48-point SCADA integration and equipment-centred AHU HMI: merged into \`main\` and locally accepted.** The 24-point historian flow is implemented on the feature branch but still requires disposable-database end-to-end acceptance. VAV terminal integration, historical trends and expanded alarm/event views remain future work. Supervisory Modbus writes are not implemented.
+**Python AHU/DDC 48-register expansion: locally accepted and CI-verified. Node.js 48-point SCADA integration and equipment-centred AHU HMI: merged into \`main\` and locally accepted.** The 24-point historian flow is implemented on the feature branch and targets the existing `automation_platform.public.point_history` table; local end-to-end acceptance is still pending. VAV terminal integration, historical trends and expanded alarm/event views remain future work. Supervisory Modbus writes are not implemented.
 
 The canonical model and initial HVAC register map are teaching drafts. Register mapping, instrument selections and executable simulator behavior will be validated as the hands-on labs and engineering documents are reviewed and implemented.
