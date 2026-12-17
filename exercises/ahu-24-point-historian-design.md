@@ -93,7 +93,7 @@ Replay protection has two layers:
 1. Node-RED flow context blocks a snapshot already committed or currently in flight.
 2. The SQL statement uses \`WHERE NOT EXISTS\` on equipment ID, acquisition timestamp and point name. This protects against replay after a Node-RED restart without adding a unique constraint or changing the existing table schema.
 
-The flow acknowledges a snapshot only after the PostgreSQL node succeeds. On a database error, it releases the in-flight ID so the next poll can retry. If all points are unavailable, it acknowledges the empty snapshot without issuing a database statement. A full valid snapshot produces 24 rows; partial snapshots produce fewer rows.
+The flow acknowledges a snapshot only after the PostgreSQL node succeeds. On a database error, a Catch node scoped to the PostgreSQL batch node clears the in-flight lock unconditionally; this avoids depending on custom message metadata being preserved by the PostgreSQL node's error path. The next poll can then retry the same snapshot. Polls arriving while a batch is pending are silently suppressed to avoid repetitive debug output. If all points are unavailable, it acknowledges the empty snapshot without issuing a database statement. A full valid snapshot produces 24 rows; partial snapshots produce fewer rows.
 
 See [the Node-RED test procedure](../../flows/node-red/README.md) for database setup, import, commissioning and fault/recovery checks. The disposable test-table DDL is [001_create_test_historian.sql](../../database/third-milestone/001_create_test_historian.sql). Do not point this flow at \`automation_platform\` during this milestone.
 
