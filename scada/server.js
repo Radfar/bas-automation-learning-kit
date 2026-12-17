@@ -88,7 +88,7 @@ function markReadFailure(error) {
   lastError = error.message || String(error);
   if (!latestSnapshot) latestSnapshot = createSnapshot();
 
-  latestSnapshot.timestamp = new Date().toISOString();
+  // Keep the last successful sample timestamp and snapshot ID during read failures.
   latestSnapshot.communication = {
     state: connectionState,
     host: MODBUS_HOST,
