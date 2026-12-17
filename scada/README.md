@@ -172,7 +172,7 @@ The quality registers describe the DDC/source point at the time of the successfu
 Run the Node.js tests from the repository root:
 
 ```powershell
-node --test scada/test_modbus_tcp_client.js scada/test_ahu_register_map.js
+node --test scada/test_modbus_tcp_client.js scada/test_ahu_register_map.js scada/test_telemetry_api.js
 ```
 
 The tests cover:
