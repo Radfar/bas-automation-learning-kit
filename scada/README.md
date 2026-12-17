@@ -72,6 +72,19 @@ $env:MODBUS_POLL_INTERVAL_MS = "1000"
 node scada/server.js
 ```
 
+## Read-only telemetry API
+
+The backend also exposes the latest successful decoded snapshot for the separate Node-RED historian flow:
+
+- `GET http://127.0.0.1:3000/api/telemetry`
+- HTTP 200: latest 24-point snapshot, including `snapshot_id`.
+- HTTP 503: no successful Modbus acquisition has completed yet.
+- HTTP 405: method other than GET.
+
+The `snapshot_id` changes only after a successful 48-register read. Node-RED can poll this endpoint and de-duplicate by ID without issuing its own Modbus requests. The endpoint is read-only and uses the same HTTP bind address as the HMI. The default loopback binding is intentional; do not expose this unauthenticated endpoint to an untrusted network.
+
+The complete point-to-historian mapping, value encodings, quality behavior, batch-write design and acceptance criteria are documented in [the AHU 24-point historian contract](../exercises/ahu-24-point-historian-design.md). The existing SAT-only Node-RED flow remains unchanged until the expanded flow has passed separate testing.
+
 ## Data path
 
 ```text
