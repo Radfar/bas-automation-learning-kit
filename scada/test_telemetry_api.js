@@ -50,6 +50,15 @@ test("read-only telemetry API publishes a decoded 24-point snapshot", async (t) 
   const scadaPort = await unusedPort();
   const modbusServer = net.createServer((socket) => {
     let receiveBuffer = Buffer.alloc(0);
+
+    socket.on("error", (error) => {
+      console.error("[Mock Modbus socket error]", error);
+    });
+
+    socket.on("close", (hadError) => {
+      console.error("[Mock Modbus socket closed]", { hadError });
+    });
+
     socket.on("data", (chunk) => {
       receiveBuffer = Buffer.concat([receiveBuffer, chunk]);
       while (receiveBuffer.length >= 7) {
@@ -61,7 +70,17 @@ test("read-only telemetry API publishes a decoded 24-point snapshot", async (t) 
         if (request.length === 12 && request.readUInt8(7) === 0x04) {
           socket.write(createModbusResponse(request));
         } else {
-          socket.destroy(new Error("Unexpected request from SCADA test client"));
+          console.error("[Mock Modbus unexpected request]", {
+            length: request.length,
+            transactionId: request.readUInt16BE(0),
+            protocolId: request.readUInt16BE(2),
+            mbapLength: request.readUInt16BE(4),
+            unitId: request.readUInt8(6),
+            functionCode: request.readUInt8(7),
+            hex: request.toString("hex")
+          });
+
+          socket.destroy();
           return;
         }
       }
@@ -83,7 +102,19 @@ test("read-only telemetry API publishes a decoded 24-point snapshot", async (t) 
       MODBUS_POLL_INTERVAL_MS: "1000",
       MODBUS_TIMEOUT_MS: "1000"
     },
-    stdio: "ignore"
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+
+  child.stdout.on("data", (data) => {
+    console.log("[SCADA stdout]", data.toString().trim());
+  });
+
+  child.stderr.on("data", (data) => {
+    console.error("[SCADA stderr]", data.toString().trim());
+  });
+
+  child.on("exit", (code, signal) => {
+    console.error("[SCADA exit]", { code, signal });
   });
 
   t.after(async () => {
