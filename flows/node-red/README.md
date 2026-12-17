@@ -1,99 +1,81 @@
 # AHU-101 24-point Node-RED historian
 
-This is an isolated Node-RED flow for testing the 24-point SCADA telemetry endpoint. It does not replace or modify the archived SAT-only Modbus flow.
+This importable flow sends the 24-point AHU telemetry snapshot from the Node.js SCADA API to the existing PostgreSQL historian table. It does not replace or modify the original SAT-only Modbus flow.
 
-## Safety boundary
+## Safety and target
 
 - The flow tab is **disabled by default**.
-- Its PostgreSQL connection is hard-coded to the disposable database name \`bas_learning_test\`.
-- Do not change the connection to \`automation_platform\` during this test.
-- The flow does not execute DDL or alter table structure.
-- The flow polls the read-only Node.js SCADA API. It does not poll Modbus directly.
-- No SQL migration is required for the existing historian.
+- The PostgreSQL target is `127.0.0.1:5432/automation_platform`.
+- The destination is the existing `public.point_history` table.
+- No DDL, migration, table alteration, truncation or deletion is performed.
+- The separate `building_irrigation` database is not accessed.
+- The original SAT-only Node-RED flow remains unchanged.
+- The flow reads telemetry from Node.js SCADA; it does not create a second Modbus polling path.
+
+Before enabling, verify that `automation_platform.public.point_history` has the eight expected columns (`id`, `recorded_at`, `equipment_id`, `point_name`, `value`, `unit`, `quality`, `source_protocol`) and that the Node-RED PostgreSQL role has INSERT permission.
 
 ## Required Node-RED palette
 
-The archived SAT-only flow records \`node-red-contrib-postgresql\` version \`0.16.2\` and uses the \`postgresql\` node plus \`postgreSQLConfig\` configuration node. The new flow uses the same node types and numeric parameter-array interface (\`msg.params\`).
+The flow uses `node-red-contrib-postgresql` 0.16.2, with a `postgresql` node and `postgreSQLConfig` configuration node. It passes a parameterized query in `msg.query` and numeric parameters in `msg.params`.
 
-If the palette is missing, install \`node-red-contrib-postgresql\` from **Manage Palette → Install**, then restart Node-RED. The package supports numeric PostgreSQL parameters through \`msg.params\` and \`$1\`, \`$2\`, … placeholders; see the [package documentation](https://www.npmjs.com/package/node-red-contrib-postgresql).
+If the palette is missing, install `node-red-contrib-postgresql` from **Manage Palette → Install**, then restart Node-RED. Credentials are not stored in the exported flow JSON; configure them in Node-RED.
 
-## 1. Create a disposable database
-
-In pgAdmin:
-1. Connect to your local PostgreSQL server.
-2. Right-click **Databases → Create → Database**.
-3. Name it exactly \`bas_learning_test\`.
-4. Create it. Do not select \`automation_platform\` or \`building_irrigation\`.
-
-Open Query Tool on \`bas_learning_test\` and execute:
-
-\`\`\`text
-database/third-milestone/001_create_test_historian.sql
-\`\`\`
-
-The SQL script checks \`current_database()\` and stops unless the active database is exactly \`bas_learning_test\`. It creates a test-only \`public.point_history\` table matching the historian column contract.
-
-## 2. Import and configure the flow
+## Import and configure
 
 1. Open the Node-RED editor.
 2. Use **Menu → Import → select a file**.
-3. Import \`flows/node-red/ahu-24-point-historian.json\`.
-4. Open the PostgreSQL configuration node named **Local PostgreSQL — bas_learning_test ONLY**.
-5. Confirm host \`127.0.0.1\`, port \`5432\`, and database \`bas_learning_test\`.
-6. Enter a PostgreSQL username and password with permission to insert into the historian table.
-7. Deploy, but keep the flow tab disabled until the simulator, SCADA and target database are ready.
+3. Import `flows/node-red/ahu-24-point-historian.json` from this repository.
+4. Open **Local PostgreSQL — automation_platform**.
+5. Set host `127.0.0.1`, port `5432`, database `automation_platform`, username `postgres` (or another role with INSERT permission), and that role's PostgreSQL password.
+6. Deploy with the AHU historian tab still disabled.
+7. Confirm that the PostgreSQL configuration shows the correct database and that the credentials authenticate before enabling the tab.
 
-Credentials are not stored in the exported flow JSON. Node-RED stores configured credentials separately.
+If updating an already-imported version, disable the old AHU historian tab first. Replace that tab with the latest version from this JSON rather than running two copies concurrently. Preserve the existing SAT-only flow. Re-enter PostgreSQL credentials if Node-RED asks for them after import.
 
-## 3. Start the simulated data path
-
-Use three terminals:
+## Start the simulated data path
 
 **Terminal 1 — virtual AHU/DDC**
-\`\`\`powershell
+```powershell
 cd simulations/hvac-virtual-ddc
 python run_modbus_lab.py
-\`\`\`
+```
 
 **Terminal 2 — Node.js SCADA**
-\`\`\`powershell
+```powershell
 node scada/server.js
-\`\`\`
+```
 
-**Terminal 3 — Node-RED**
-Start Node-RED using your normal local procedure and open its editor.
+Verify the HMI at `http://127.0.0.1:3000` and confirm that this read-only endpoint returns HTTP 200:
 
-Verify that the HMI works at \`http://127.0.0.1:3000\` and that the read-only endpoint returns HTTP 200:
-
-\`\`\`powershell
+```powershell
 Invoke-RestMethod http://127.0.0.1:3000/api/telemetry
-\`\`\`
+```
 
-Only then enable the **AHU-101 24-Point Historian (TEST)** flow tab and deploy.
+Only after the PostgreSQL connection is verified should you enable the **AHU-101 24-Point Historian** tab and deploy.
 
-## 4. Expected flow behavior
+## Flow behavior
 
-- Polls \`GET /api/telemetry\` every 250 ms.
-- Processes only a new \`snapshot_id\` while communication state is \`CONNECTED\`.
-- A full valid snapshot creates one parameterized insert statement containing 24 rows (168 bound parameters).
-- Boolean points are stored as numeric 0/1.
-- \`operating_mode\` is stored as its raw numeric register code 0–3.
-- Analog values use the decoded engineering value and the point's declared unit.
-- Each row keeps the source point's own quality string.
-- Null, disabled, not-mapped and communication-lost values are skipped; they are never replaced with zero.
-- STALE, SENSOR_FAULT and OUT_OF_RANGE values are retained if their decoded value is valid.
-- A database failure releases the in-flight snapshot unconditionally in the Catch handler. The Catch node is scoped only to this PostgreSQL batch node, so it does not depend on custom message metadata surviving the PostgreSQL node's error path.
-- Polls received while a batch is in flight are silently suppressed rather than generating a debug message every 250 ms.
-- The SQL statement checks for an existing row with the same equipment, acquisition timestamp and point name. This protects against replay after a Node-RED restart without adding a production schema constraint.
-- During Modbus loss, the endpoint retains the old snapshot ID but reports a disconnected communication state; the flow skips it. A new successful acquisition after recovery has a new ID.
+- Polls `GET /api/telemetry` every 250 ms.
+- Processes only a new `snapshot_id` while communication state is `CONNECTED`.
+- A full valid snapshot creates one parameterized INSERT statement containing 24 rows (168 bound parameters).
+- Boolean points are stored as numeric 0/1; `operating_mode` is stored as raw enum code 0–3.
+- Analog values use decoded engineering values and declared units.
+- Each row preserves the source point's quality.
+- Null, disabled, not-mapped and communication-lost values are skipped, never replaced with zero.
+- STALE, SENSOR_FAULT and OUT_OF_RANGE values are retained when their decoded values are valid.
+- The SQL statement uses `NOT EXISTS` on equipment ID, acquisition timestamp and point name to prevent replay duplicates after a Node-RED restart.
+- A successful database response acknowledges the snapshot and releases the in-flight lock.
+- A PostgreSQL error is caught by a Catch node scoped only to the historian PostgreSQL node. The error handler clears the in-flight lock unconditionally, because PostgreSQL error paths may not preserve custom message properties such as `msg._ahu24`. This allows the same snapshot to be retried after credentials or connectivity are corrected.
+- Polls received while a batch is in flight are silently suppressed to avoid repeated debug messages every 250 ms.
+- During Modbus loss, the retained snapshot is not inserted again. A new successful acquisition after recovery has a new snapshot ID.
 
-The function-node guard prevents concurrent duplicate processing in one Node-RED runtime. The SQL \`NOT EXISTS\` check provides replay protection for previously inserted rows. Do not run multiple copies of this flow against the same table concurrently.
+Do not run multiple copies of this flow against the same table concurrently.
 
-## 5. Verify the historian
+## Verify inserts
 
-Run this in pgAdmin Query Tool connected to \`bas_learning_test\`:
+Run in pgAdmin Query Tool connected to `automation_platform`:
 
-\`\`\`sql
+```sql
 SELECT
     COUNT(*) AS total_rows,
     COUNT(DISTINCT point_name) AS distinct_points,
@@ -101,11 +83,11 @@ SELECT
     MAX(recorded_at) AS latest_sample
 FROM public.point_history
 WHERE equipment_id = 'AHU-101';
-\`\`\`
+```
 
-Inspect the latest acquisition batch:
+Inspect the latest records:
 
-\`\`\`sql
+```sql
 SELECT
     recorded_at,
     point_name,
@@ -117,40 +99,39 @@ FROM public.point_history
 WHERE equipment_id = 'AHU-101'
 ORDER BY recorded_at DESC, point_name
 LIMIT 30;
-\`\`\`
+```
 
 Count points in each acquisition:
 
-\`\`\`sql
+```sql
 SELECT recorded_at, COUNT(*) AS points_in_batch
 FROM public.point_history
 WHERE equipment_id = 'AHU-101'
 GROUP BY recorded_at
 ORDER BY recorded_at DESC
 LIMIT 10;
-\`\`\`
+```
 
-A fully available snapshot should produce 24 rows sharing one timestamp. A partial snapshot produces fewer rows. Repeated polls of the same snapshot ID must not create another batch.
+A fully available snapshot should produce 24 rows sharing one timestamp. Partial snapshots produce fewer rows. Repeated polls of the same snapshot ID must not create another batch.
 
-## 6. Fault and recovery test
+## Fault and recovery test
 
-1. With the flow running, confirm that new batches are inserted.
+1. Confirm that new AHU batches are inserted.
 2. Stop the Python simulator with Ctrl+C.
-3. Confirm that the SCADA reports Modbus disconnection and that the historian stops adding rows for the retained snapshot.
-4. Restart the simulator.
-5. Confirm that a new snapshot ID is acquired and inserts resume.
-6. Restart Node-RED while the simulator is running; confirm the latest already-inserted timestamp/point rows are not duplicated.
+3. Confirm that SCADA reports Modbus disconnection and the historian stops adding rows for the retained snapshot.
+4. Restart the simulator and confirm that a new snapshot ID is acquired and inserts resume.
+5. Restart Node-RED while the simulator is running; confirm that previously inserted timestamp/point rows are not duplicated.
 
-## 7. Automated mapper tests
+## Automated mapper tests
 
 From the repository root:
 
-\`\`\`powershell
+```powershell
 node --test scada/test_ahu_historian_flow.js
-\`\`\`
+```
 
 These tests exercise the actual function code embedded in the importable Node-RED flow. They do not connect to PostgreSQL.
 
 ## Acceptance boundary
 
-This milestone is not accepted until the user runs the flow against \`bas_learning_test\` and verifies the row counts, quality values, replay behavior and simulator stop/recovery behavior. The existing \`automation_platform.public.point_history\` SAT-only flow remains unchanged and is not a test target.
+The flow is ready for local integration testing only after the user verifies PostgreSQL credentials, enables the flow, and confirms row counts, values, units, quality, replay protection and simulator stop/recovery behavior. No production-like schema change is part of this step.
