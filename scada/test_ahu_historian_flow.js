@@ -135,7 +135,7 @@ test("does not process a snapshot already committed or in flight", () => {
   });
   const second = executeBuilder(snapshot, { flow: inFlight });
   assert.equal(second.result[0], null);
-  assert.match(second.result[1].payload.reason, /another snapshot batch is already in flight/);
+  assert.equal(second.result[1], null, "in-flight polls are silently suppressed");
 });
 
 test("treats HTTP 503 as not ready and does not write", () => {
@@ -153,4 +153,28 @@ test("uses the raw numeric operating-mode register and rejects malformed timesta
   const { result } = executeBuilder(snapshot);
   assert.equal(result[0], null);
   assert.match(result[1].payload.reason, /contract validation/);
+});
+
+
+test("releases the in-flight lock on database errors even when custom message metadata is missing", () => {
+  const errorNode = flowNodes.find((entry) =>
+    entry.type === "function" && entry.name === "Release in-flight snapshot after database error"
+  );
+  assert.ok(errorNode, "database error handler must exist");
+
+  const flow = createFlowContext({
+    ahu24_inflight_snapshot_id: "test-instance:630"
+  });
+  const fn = vm.runInNewContext("(function (msg, flow) {\\n" + errorNode.func + "\\n})");
+  const msg = {
+    error: { message: "password authentication failed for user postgres" }
+    // Deliberately omit msg._ahu24 to simulate an error path that drops it.
+  };
+  const result = fn(msg, flow);
+
+  assert.equal(flow.get("ahu24_inflight_snapshot_id"), null);
+  assert.equal(result.payload.event, "AHU-101 historian database error");
+  assert.equal(result.payload.snapshot_id, "test-instance:630");
+  assert.equal(result.payload.released_in_flight_snapshot_id, "test-instance:630");
+  assert.match(result.payload.error, /password authentication failed/);
 });
