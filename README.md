@@ -16,13 +16,13 @@ The first release contains seven representative equipment models:
 
 | Model ID | Equipment | Main domain |
 |---|---|---|
-| `P-101` | Pump | Industrial / BAS |
-| `VFD-101` | Variable Frequency Drive | Industrial / BAS |
-| `VLV-101` | Modulating / on-off valve | Industrial / BAS |
-| `T-101` | Tank | Industrial process |
-| `AHU-101` | Air Handling Unit | BAS / HVAC |
-| `VAV-101` | Variable Air Volume terminal unit | BAS / HVAC |
-| `EM-101` | Energy meter | Industrial / BAS |
+| \`P-101\` | Pump | Industrial / BAS |
+| \`VFD-101\` | Variable Frequency Drive | Industrial / BAS |
+| \`VLV-101\` | Modulating / on-off valve | Industrial / BAS |
+| \`T-101\` | Tank | Industrial process |
+| \`AHU-101\` | Air Handling Unit | BAS / HVAC |
+| \`VAV-101\` | Variable Air Volume terminal unit | BAS / HVAC |
+| \`EM-101\` | Energy meter | Industrial / BAS |
 
 These are **equipment templates and example instances**, not a claim that every real installation has the same points. Optional points and equipment variants are documented explicitly.
 
@@ -46,30 +46,31 @@ The first executable exercise is [Milestone 1 — AHU temperature historian](exe
 ## Implementation milestones
 
 - **Milestone 1 — Read-only AHU temperature historian:** implemented and tested. A simulated AHU supply-air temperature is read over Modbus TCP, converted to engineering units in Node-RED, and stored in PostgreSQL for later visualization and analysis.
-- **Milestone 1 expansion — AHU/DDC/SCADA lab:** the virtual AHU/DDC runtime, read-only Node.js browser SCADA overview, and Modbus TCP server/client path are implemented. The Python Modbus adapter now exposes a 48-register FC04 block: 24 process/controller values at offsets 0-23 and their quality codes at offsets 24-47. The legacy SAT point at offset 0 remains UINT16 °F x 10, and the existing Node-RED FC04 offset 0/quantity 1 historian contract is preserved. The full block supports quality-aware reads while the legacy single-point request continues to reject invalid SAT. The Python-side 48-register expansion is implemented, CI-verified and locally accepted. The Node.js 48-point acquisition expansion and equipment-centred AHU HMI have been merged into `main` and locally accepted.
-- **Milestone 2 — Canonical equipment model and database design:** the seven YAML equipment templates, validation tooling, PostgreSQL DDL design and generated seed SQL are staged for review. Database execution, historian integration and protocol-address configuration remain deferred until the model is finalized and a separate implementation stage is authorized. Any future migration must preserve existing Milestone 1 history and must not alter the separate `building_irrigation` database.
+- **Milestone 1 expansion — AHU/DDC/SCADA lab:** the virtual AHU/DDC runtime, read-only Node.js browser SCADA overview, and Modbus TCP server/client path are implemented. The Python Modbus adapter now exposes a 48-register FC04 block: 24 process/controller values at offsets 0-23 and their quality codes at offsets 24-47. The legacy SAT point at offset 0 remains UINT16 °F x 10, and the existing Node-RED FC04 offset 0/quantity 1 historian contract is preserved. The full block supports quality-aware reads while the legacy single-point request continues to reject invalid SAT. The Python-side 48-register expansion is implemented, CI-verified and locally accepted. The Node.js 48-point acquisition expansion and equipment-centred AHU HMI have been merged into \`main\` and locally accepted.
+- **AHU 24-point historian preparation:** the Node.js SCADA exposes a read-only \`/api/telemetry\` snapshot endpoint with a per-acquisition ID. The 24-point historian mapping, value encodings, quality behavior and Node-RED batch-write flow are now implemented on the feature branch. The flow is disabled by default and targets only the disposable \`bas_learning_test\` database. It has not yet been run against PostgreSQL; the existing SAT-only historian remains unchanged.
+- **Milestone 2 — Canonical equipment model and database design:** the seven YAML equipment templates, validation tooling, PostgreSQL DDL design and generated seed SQL are staged for review. Database execution, historian integration and protocol-address configuration remain deferred until the model is finalized and a separate implementation stage is authorized. Any future migration must preserve existing Milestone 1 history and must not alter the separate \`building_irrigation\` database.
 
 ### Run the integrated virtual AHU/DDC and Modbus TCP lab
 
-With the project virtual environment active and `pyModbusTCP==0.3.0` installed:
+With the project virtual environment active and \`pyModbusTCP==0.3.0\` installed:
 
-```powershell
+\`\`\`powershell
 cd simulations/hvac-virtual-ddc
 python run_modbus_lab.py
-```
+\`\`\`
 
-The runner updates the AHU process/DDC every 100 ms by default and refreshes the full 48-register map. It listens on `127.0.0.1:5020` and stops cleanly with `Ctrl+C`. The default maximum accepted measurement age is 1 second. Optional settings include `--cycle`, `--max-age`, `--duration`, `--host` and `--port`; use `python run_modbus_lab.py --help` to see their values. Binding to an address other than loopback should be done only on a trusted, appropriately firewalled lab network.
+The runner updates the AHU process/DDC every 100 ms by default and refreshes the full 48-register map. It listens on \`127.0.0.1:5020\` and stops cleanly with \`Ctrl+C\`. The default maximum accepted measurement age is 1 second. Optional settings include \`--cycle\`, \`--max-age\`, \`--duration\`, \`--host\` and \`--port\`; use \`python run_modbus_lab.py --help\` to see their values. Binding to an address other than loopback should be done only on a trusted, appropriately firewalled lab network.
 
 ### Run the virtual AHU Modbus TCP integration test
 
-Stop the integrated runner before executing the test, because both use port 5020 by default. With the project virtual environment active and `pyModbusTCP==0.3.0` installed, run:
+Stop the integrated runner before executing the test, because both use port 5020 by default. With the project virtual environment active and \`pyModbusTCP==0.3.0\` installed, run:
 
-```powershell
+\`\`\`powershell
 cd simulations/hvac-virtual-ddc
 python test_modbus_tcp.py
-```
+\`\`\`
 
-The test starts a local server at `127.0.0.1:5020`, connects a client using Unit ID 1, and exercises the read-only FC04 mapping:
+The test starts a local server at \`127.0.0.1:5020\`, connects a client using Unit ID 1, and exercises the read-only FC04 mapping:
 
 | Item | Contract |
 |---|---|
@@ -90,13 +91,13 @@ The Unit ID 1 setting preserves the existing Node-RED client configuration. The 
 
 Stage 5 verification is complete for the original single mapped supply-air-temperature point. The integrated runner was observed operating continuously while Node-RED polled the Modbus TCP server and inserted samples into the existing PostgreSQL historian. A synchronized check confirmed that the Python runtime temperature and historian value agreed (approximately 57.0 °F / 13.9 °C). The raw Modbus value uses the documented °F × 10 representation (for example, 570 represents 57.0 °F).
 
-The permanent `test_modbus_tcp.py` regression test previously passed its end-to-end checks for a valid measurement, sensor-fault rejection, sensor recovery, stale-measurement rejection, and stale-data recovery. The expanded test now adds the 48-register block, signed mixed-air temperature and quality-code checks. The expanded Python implementation passed local acceptance and CI. No database migration or destructive database operation was required for this stage.
+The permanent \`test_modbus_tcp.py\` regression test previously passed its end-to-end checks for a valid measurement, sensor-fault rejection, sensor recovery, stale-measurement rejection, and stale-data recovery. The expanded test now adds the 48-register block, signed mixed-air temperature and quality-code checks. The expanded Python implementation passed local acceptance and CI. No database migration or destructive database operation was required for this stage.
 
 ### Stage 6 — Node.js Modbus TCP SCADA acquisition
 
 The Node.js browser SCADA backend acts as a read-only Modbus TCP client for AHU-101. It reads FC04, Unit ID 1, offset 0, quantity 48; decodes the 24 process/controller points and their companion quality codes; and streams normalized telemetry to the browser through Server-Sent Events. The temporary JSON child-process bridge has been removed from the Node.js SCADA runtime.
 
-The HMI displays Modbus connection state, acquisition freshness, equipment-centred AHU process graphic, live point values, quality, status and the 24-point table. Regression tests cover the Modbus TCP client and register decoder. The browser does not communicate with Modbus directly; it receives telemetry from the Node.js backend. See `scada/README.md` for the two-terminal run procedure.
+The HMI displays Modbus connection state, acquisition freshness, equipment-centred AHU process graphic, live point values, quality, status and the 24-point table. Regression tests cover the Modbus TCP client and register decoder. The browser does not communicate with Modbus directly; it receives telemetry from the Node.js backend. See \`scada/README.md\` for the two-terminal run procedure.
 
 ## Eight learning phases
 
@@ -117,20 +118,19 @@ The [BAS/HVAC student terminology glossary](docs/08-hvac-engineering-design/stud
 
 ## Repository map
 
-- `docs/01-common-object-model/` — equipment semantics and North American HVAC reference sequence.
-- `docs/02-modbus-tcp/` onward — protocol-specific material, including Modbus, BACnet, EtherNet/IP, OPC UA and MQTT/Sparkplug B.
-- `docs/08-hvac-engineering-design/` — Canadian commercial HVAC engineering case study and documentation package.
-- `models/equipment/` — canonical, machine-readable YAML equipment templates.
-- `simulations/hvac-virtual-ddc/` — active modular virtual AHU/DDC implementation.
-- `archive/legacy-ahutemp-modbus/` — preserved original Modbus temperature simulator and Node-RED historian exercise.
-- `physical/` — optional physical-device experiments. ESP32 is an IoT/edge extension, not a replacement for industrial DDC/PLC hardware.
-- `scada/` — HMI/SCADA integration.
-- `exercises/` — student labs and assessment material.
+- \`docs/01-common-object-model/\` — equipment semantics and North American HVAC reference sequence.
+- \`docs/02-modbus-tcp/\` onward — protocol-specific material, including Modbus, BACnet, EtherNet/IP, OPC UA and MQTT/Sparkplug B.
+- \`docs/08-hvac-engineering-design/\` — Canadian commercial HVAC engineering case study and documentation package.
+- \`models/equipment/\` — canonical, machine-readable YAML equipment templates.
+- \`simulations/hvac-virtual-ddc/\` — active modular virtual AHU/DDC implementation.
+- \`scada/\` — HMI/SCADA integration.
+- \`flows/node-red/\` — importable Node-RED flows for historian exercises.
+- \`exercises/\` — student labs and assessment material.
 
 ## Scope and engineering boundaries
 
 - The canonical model is **protocol-neutral**. It does not contain Modbus addresses, BACnet object identifiers, OPC UA NodeIds, or MQTT topic names.
-- A *point* is a meaningful supervisory request, controller output, state, measurement, setpoint, or alarm associated with equipment.
+- A *point* is a meaningful supervisory request, controller output, state, setpoint, measurement, or alarm associated with equipment.
 - A point's semantic meaning, data type, engineering unit, direction, ownership and command behavior must be defined before mapping it to a protocol.
 - Maintained commands, momentary events and modulating outputs are different control behaviors.
 - Command acceptance, controller output, equipment state and physical feedback are distinct concepts. A successful network write alone does not prove that equipment operated.
@@ -144,6 +144,6 @@ Read [Phase 1 — Common Equipment/Object Model](docs/01-common-object-model/REA
 
 ## Project status
 
-**Python AHU/DDC 48-register expansion: locally accepted and CI-verified. Node.js 48-point SCADA integration and equipment-centred AHU HMI: merged into `main` and locally accepted.** VAV terminal integration, historical trends and expanded alarm/event views remain future work. Supervisory Modbus writes are not implemented.
+**Python AHU/DDC 48-register expansion: locally accepted and CI-verified. Node.js 48-point SCADA integration and equipment-centred AHU HMI: merged into \`main\` and locally accepted.** The 24-point historian flow is implemented on the feature branch and targets the existing `automation_platform.public.point_history` table; local end-to-end acceptance is still pending. VAV terminal integration, historical trends and expanded alarm/event views remain future work. Supervisory Modbus writes are not implemented.
 
 The canonical model and initial HVAC register map are teaching drafts. Register mapping, instrument selections and executable simulator behavior will be validated as the hands-on labs and engineering documents are reviewed and implemented.

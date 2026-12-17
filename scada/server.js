@@ -19,6 +19,8 @@ const MODBUS_TIMEOUT_MS = Number(process.env.MODBUS_TIMEOUT_MS || 3000);
 const WEB_ROOT = path.join(__dirname, "web");
 const REGISTER_START = 0;
 const REGISTER_QUANTITY = 48;
+const SCADA_INSTANCE_ID = Date.now().toString(36) + "-" + process.pid;
+let snapshotSequence = 0;
 
 const clients = new Set();
 let pollTimer = null;
@@ -39,6 +41,7 @@ function createSnapshot() {
   return {
     equipment_id: "AHU-101",
     timestamp: new Date().toISOString(),
+    snapshot_id: null,
     source_protocol: "Modbus TCP",
     communication: {
       state: connectionState,
@@ -65,6 +68,7 @@ function createSnapshot() {
 function updateSnapshotFromRegisters(registers) {
   const snapshot = decodeRegisters(registers);
   snapshot.timestamp = new Date().toISOString();
+  snapshot.snapshot_id = SCADA_INSTANCE_ID + ":" + (++snapshotSequence);
   snapshot.communication = {
     state: "CONNECTED",
     host: MODBUS_HOST,
@@ -84,7 +88,7 @@ function markReadFailure(error) {
   lastError = error.message || String(error);
   if (!latestSnapshot) latestSnapshot = createSnapshot();
 
-  latestSnapshot.timestamp = new Date().toISOString();
+  // Keep the last successful sample timestamp and snapshot ID during read failures.
   latestSnapshot.communication = {
     state: connectionState,
     host: MODBUS_HOST,
@@ -151,6 +155,20 @@ const MIME = {
 
 const server = http.createServer((request, response) => {
   const url = new URL(request.url, "http://" + request.headers.host);
+
+  if (url.pathname === "/api/telemetry") {
+    if (request.method !== "GET") {
+      response.setHeader("Allow", "GET");
+      return sendJson(response, 405, { error: "Method not allowed" });
+    }
+    if (!latestSnapshot || !latestSnapshot.snapshot_id) {
+      return sendJson(response, 503, {
+        error: "Telemetry not available",
+        detail: "Waiting for the first successful Modbus acquisition"
+      });
+    }
+    return sendJson(response, 200, latestSnapshot);
+  }
 
   if (url.pathname === "/api/status") {
     return sendJson(response, 200, {
