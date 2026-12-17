@@ -1,4 +1,4 @@
-# AHU-101 24-point Node-RED historian test
+# AHU-101 24-point Node-RED historian
 
 This is an isolated Node-RED flow for testing the 24-point SCADA telemetry endpoint. It does not replace or modify the archived SAT-only Modbus flow.
 
@@ -40,8 +40,8 @@ The SQL script checks \`current_database()\` and stops unless the active databas
 3. Import \`flows/node-red/ahu-24-point-historian.json\`.
 4. Open the PostgreSQL configuration node named **Local PostgreSQL — bas_learning_test ONLY**.
 5. Confirm host \`127.0.0.1\`, port \`5432\`, and database \`bas_learning_test\`.
-6. Enter a PostgreSQL username and password with permission to insert into the test table.
-7. Deploy, but keep the flow tab disabled until the simulator, SCADA and test database are ready.
+6. Enter a PostgreSQL username and password with permission to insert into the historian table.
+7. Deploy, but keep the flow tab disabled until the simulator, SCADA and target database are ready.
 
 Credentials are not stored in the exported flow JSON. Node-RED stores configured credentials separately.
 
@@ -82,13 +82,14 @@ Only then enable the **AHU-101 24-Point Historian (TEST)** flow tab and deploy.
 - Each row keeps the source point's own quality string.
 - Null, disabled, not-mapped and communication-lost values are skipped; they are never replaced with zero.
 - STALE, SENSOR_FAULT and OUT_OF_RANGE values are retained if their decoded value is valid.
-- A database failure releases the in-flight snapshot so the same snapshot can be retried.
+- A database failure releases the in-flight snapshot unconditionally in the Catch handler. The Catch node is scoped only to this PostgreSQL batch node, so it does not depend on custom message metadata surviving the PostgreSQL node's error path.
+- Polls received while a batch is in flight are silently suppressed rather than generating a debug message every 250 ms.
 - The SQL statement checks for an existing row with the same equipment, acquisition timestamp and point name. This protects against replay after a Node-RED restart without adding a production schema constraint.
 - During Modbus loss, the endpoint retains the old snapshot ID but reports a disconnected communication state; the flow skips it. A new successful acquisition after recovery has a new ID.
 
 The function-node guard prevents concurrent duplicate processing in one Node-RED runtime. The SQL \`NOT EXISTS\` check provides replay protection for previously inserted rows. Do not run multiple copies of this flow against the same table concurrently.
 
-## 5. Verify the test historian
+## 5. Verify the historian
 
 Run this in pgAdmin Query Tool connected to \`bas_learning_test\`:
 
