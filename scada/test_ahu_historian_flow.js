@@ -131,11 +131,11 @@ test("does not process a snapshot already committed or in flight", () => {
   assert.match(first.result[1].payload.reason, /already committed/);
 
   const inFlight = createFlowContext({
-    ahu24_inflight_snapshot_id: snapshot.snapshot_id
+    ahu24_inflight_snapshot_id: "another-instance:99"
   });
   const second = executeBuilder(snapshot, { flow: inFlight });
   assert.equal(second.result[0], null);
-  assert.match(second.result[1].payload.reason, /already in flight/);
+  assert.match(second.result[1].payload.reason, /another snapshot batch is already in flight/);
 });
 
 test("treats HTTP 503 as not ready and does not write", () => {
