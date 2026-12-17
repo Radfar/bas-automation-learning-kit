@@ -49,7 +49,23 @@ test("read-only telemetry API publishes a decoded 24-point snapshot", async (t) 
   const modbusPort = await unusedPort();
   const scadaPort = await unusedPort();
   const modbusServer = net.createServer((socket) => {
-    socket.on("data", (request) => socket.write(createModbusResponse(request)));
+    let receiveBuffer = Buffer.alloc(0);
+    socket.on("data", (chunk) => {
+      receiveBuffer = Buffer.concat([receiveBuffer, chunk]);
+      while (receiveBuffer.length >= 7) {
+        const mbapLength = receiveBuffer.readUInt16BE(4);
+        const frameLength = 6 + mbapLength;
+        if (receiveBuffer.length < frameLength) return;
+        const request = receiveBuffer.subarray(0, frameLength);
+        receiveBuffer = receiveBuffer.subarray(frameLength);
+        if (request.length === 12 && request.readUInt8(7) === 0x04) {
+          socket.write(createModbusResponse(request));
+        } else {
+          socket.destroy(new Error("Unexpected request from SCADA test client"));
+          return;
+        }
+      }
+    });
   });
   await new Promise((resolve, reject) => {
     modbusServer.once("error", reject);
@@ -71,13 +87,17 @@ test("read-only telemetry API publishes a decoded 24-point snapshot", async (t) 
   });
 
   t.after(async () => {
-    child.kill("SIGTERM");
-    await new Promise((resolve) => {
-      if (child.exitCode !== null) return resolve();
-      child.once("exit", resolve);
-      setTimeout(resolve, 1500);
-    });
-    await new Promise((resolve) => modbusServer.close(resolve));
+    if (child.exitCode === null) {
+      const exited = new Promise((resolve) => child.once("exit", resolve));
+      child.kill("SIGTERM");
+      await Promise.race([
+        exited,
+        new Promise((resolve) => setTimeout(resolve, 2000))
+      ]);
+    }
+    if (modbusServer.listening) {
+      await new Promise((resolve) => modbusServer.close(resolve));
+    }
   });
 
   const url = "http://127.0.0.1:" + scadaPort + "/api/telemetry";
